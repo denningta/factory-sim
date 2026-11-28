@@ -144,6 +144,10 @@ try {
   await page.waitForLoadState('networkidle');
   const canvas = page.locator('canvas').first();
   await canvas.waitFor();
+  // Framing diagnostics: the same pixel only maps to the same floor point if the canvas matches.
+  console.log(
+    `canvas ${JSON.stringify(await canvas.boundingBox())} dpr ${await page.evaluate(() => devicePixelRatio)}`,
+  );
   await page.waitForTimeout(1500);
   // Page-pixel drop points on the empty part of the floor in the default iso view.
   const spots = [
