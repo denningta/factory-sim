@@ -2,7 +2,7 @@
 // HF-1 e2e: a real mouse drag (not synthetic DOM events) from the library onto the 3D view places
 // one item per base type. Run: node apps/web/e2e/library-drag.e2e.mjs  (not yet part of `pnpm check`;
 // the repo has no Playwright runner, so it uses playwright-core like scripts/screenshot.mjs).
-// Env: BROWSER=chromium|firefox (default chromium), CHROMIUM_PATH.
+// Env: BROWSER=chromium|firefox (default chromium), CHROMIUM_PATH, BASE_URL (skip Vite; use that build).
 import { spawn } from 'node:child_process';
 import process from 'node:process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -38,35 +38,49 @@ const TYPES = [
 // is deterministic, so each drop pixel must land at a pinned floor point (m). A constant offset on
 // every drop would pass the self-calibrated check below but not this one.
 const POSE_TOLERANCE_M = 1.5; // grid snap (1 m) rounds each axis by up to 0.5
-const EXPECTED = {};
-
-const port = await new Promise((ok) => {
-  const s = createServer().listen(0, () => {
-    const { port: p } = s.address();
-    s.close(() => ok(p));
-  });
-});
-const vite = spawn(
-  'pnpm',
-  ['--filter', '@factory-sim/web', 'exec', 'vite', '--port', String(port), '--strictPort'],
-  {
-    cwd: ROOT,
-    stdio: ['ignore', 'pipe', 'inherit'],
-    detached: true,
-  },
-);
-const stop = () => {
-  try {
-    process.kill(-vite.pid, 'SIGTERM');
-  } catch {
-    /* already gone */
-  }
+const EXPECTED = {
+  Workstation: { x: 7, y: 23 },
+  'Buffer / rack': { x: 11, y: 22 },
+  Conveyor: { x: 7, y: 26 },
+  'Source (material release)': { x: 10, y: 18 },
+  'Sink (shipping)': { x: 11, y: 25 },
+  'Autoclave (ASC)': { x: 5, y: 22 },
 };
-process.on('exit', stop);
-await new Promise((ok, fail) => {
-  const t = setTimeout(() => fail(new Error('vite did not start')), 60_000);
-  vite.stdout.on('data', (b) => String(b).includes('Local:') && (clearTimeout(t), ok()));
-});
+
+// BASE_URL points at an already-running build (CI: the compose stack); otherwise start Vite.
+const BASE_URL = process.env.BASE_URL?.replace(/\/$/, '');
+let stop = () => {};
+let origin = BASE_URL;
+if (!BASE_URL) {
+  const port = await new Promise((ok) => {
+    const s = createServer().listen(0, () => {
+      const { port: p } = s.address();
+      s.close(() => ok(p));
+    });
+  });
+  const vite = spawn(
+    'pnpm',
+    ['--filter', '@factory-sim/web', 'exec', 'vite', '--port', String(port), '--strictPort'],
+    {
+      cwd: ROOT,
+      stdio: ['ignore', 'pipe', 'inherit'],
+      detached: true,
+    },
+  );
+  stop = () => {
+    try {
+      process.kill(-vite.pid, 'SIGTERM');
+    } catch {
+      /* already gone */
+    }
+  };
+  process.on('exit', stop);
+  await new Promise((ok, fail) => {
+    const t = setTimeout(() => fail(new Error('vite did not start')), 60_000);
+    vite.stdout.on('data', (b) => String(b).includes('Local:') && (clearTimeout(t), ok()));
+  });
+  origin = `http://localhost:${port}`;
+}
 
 function chromiumPath() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
@@ -119,7 +133,7 @@ try {
       return reply(route, null, 204);
     },
   );
-  await page.goto(`http://localhost:${port}/#/p/${ID}`);
+  await page.goto(`${origin}/#/p/${ID}`);
   await page.waitForLoadState('networkidle');
   const canvas = page.locator('canvas').first();
   await canvas.waitFor();

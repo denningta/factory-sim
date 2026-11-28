@@ -11,7 +11,8 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "node e2e/library-drag.e2e.mjs && node e2e/parallel-offer.e2e.mjs"
   },
   "dependencies": {
     "@factory-sim/schema": "workspace:*",
