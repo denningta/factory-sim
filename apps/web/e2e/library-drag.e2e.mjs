@@ -40,14 +40,14 @@ const TYPES = [
 // Known camera pose (reviewer note on #201): the default fit for the reference model at 1280×800
 // is deterministic, so each drop pixel must land at a pinned floor point (m). A constant offset on
 // every drop would pass the self-calibrated check below but not this one.
-const POSE_TOLERANCE_M = 0.75; // drops snap to the 1 m grid; the pose itself is exact (see framing.mjs)
+const POSE_TOLERANCE_M = 0.75; // pose is exact to a pixel or two (~0.1 m); see framing.mjs
 const EXPECTED = {
-  Workstation: { x: 7, y: 23 },
-  'Buffer / rack': { x: 11, y: 22 },
-  Conveyor: { x: 7, y: 26 },
-  'Source (material release)': { x: 10, y: 18 },
-  'Sink (shipping)': { x: 11, y: 25 },
-  'Autoclave (ASC)': { x: 5, y: 22 },
+  Workstation: { x: 7.18, y: 22.73 },
+  'Buffer / rack': { x: 11.01, y: 22.4 },
+  Conveyor: { x: 7.04, y: 25.7 },
+  'Source (material release)': { x: 10.37, y: 18.0 },
+  'Sink (shipping)': { x: 11.47, y: 25.02 },
+  'Autoclave (ASC)': { x: 5.0, y: 21.75 },
 };
 
 // BASE_URL points at an already-running build (CI: the compose stack); otherwise start Vite.
@@ -160,6 +160,8 @@ try {
     [660, 700],
     [600, 560],
   ].map(([x, y]) => [x - REF_CANVAS.x + box.x, y - REF_CANVAS.y + box.y]);
+  // Snap off: a grid cell boundary would turn a sub-pixel framing difference into a 1 m jump.
+  await page.getByLabel('Snap to grid').uncheck();
   const landed = [];
   for (const [i, name] of TYPES.entries()) {
     const before = saved.equipment.length;
