@@ -34,10 +34,10 @@ export interface ChartInput {
   bottleneckId: string | null;
   /** `bottleneck` is the emphasis colour: the bottleneck's line and the throughput line. */
   colors: { stations: string[]; bottleneck: string };
+  /** Seconds: the span the rolling throughput and working % are measured over (never reaching back into warm-up). */
+  window: number;
 }
 
-/** Throughput is the completions over this many samples (5% of a default run) so it reads as a trend. */
-const RATE_WINDOW = 10;
 const LINE = 1.5;
 const EMPHASIS = 3;
 
@@ -46,22 +46,28 @@ export function buildCharts(input: ChartInput): ChartModel[] {
   const x = samples.map((s) => s.t / 3600);
   const warmUp = input.warmUp / 3600;
   const live = samples.map((s) => s.t > input.warmUp);
-  // Measured figures start at the first sample at or after warm-up, where the window is still empty.
-  const first = Math.max(
-    0,
-    samples.findIndex((s) => s.t >= input.warmUp),
-  );
+  // Time measured so far; 0 through warm-up.
+  const T = (t: number) => Math.max(0, t - input.warmUp);
+  // The sample the rolling window starts from: the last one at or before `window` ago, but not before warm-up.
+  const startOf = (i: number) => {
+    const from = Math.max(samples[i]!.t - input.window, input.warmUp);
+    let j = i;
+    while (j > 0 && samples[j]!.t > from) j--;
+    return j;
+  };
+  const rolling = (value: (i: number) => number, i: number, perHour: boolean): number | null => {
+    const j = startOf(i);
+    const span = T(samples[i]!.t) - T(samples[j]!.t);
+    if (!live[i] || span <= 0) return null;
+    return (value(i) - value(j)) / span / (perHour ? 1 / 3600 : 1);
+  };
 
   const wipValues = products.map((p) => samples.map((s) => s.wip[p.id] ?? 0));
   const running = wipValues.map((_, i) =>
     samples.map((_s, j) => wipValues.slice(0, i + 1).reduce((sum, v) => sum + v[j]!, 0)),
   );
 
-  const rate = samples.map((s, i) => {
-    const j = Math.max(i - RATE_WINDOW, first);
-    if (!live[i] || j >= i) return null;
-    return ((s.completed - samples[j]!.completed) / (s.t - samples[j]!.t)) * 3600;
-  });
+  const rate = samples.map((_, i) => rolling((k) => samples[k]!.completed, i, true));
 
   // The bottleneck is drawn last so it sits on top of the others.
   const ordered = stations
@@ -71,7 +77,11 @@ export function buildCharts(input: ChartInput): ChartModel[] {
     }))
     .sort((a, b) => Number(a.st.id === bottleneckId) - Number(b.st.id === bottleneckId));
   const util = ordered.map(({ st }) =>
-    samples.map((s, i) => (live[i] ? (s.working[st.id] ?? 0) * 100 : null)),
+    samples.map((_, i) => {
+      // Working time so far is w·T, so its difference over the window is the working time in it.
+      const w = rolling((k) => (samples[k]!.working[st.id] ?? 0) * T(samples[k]!.t), i, false);
+      return w === null ? null : w * 100;
+    }),
   );
 
   return [

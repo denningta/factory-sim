@@ -22,6 +22,8 @@ export interface TrendChartsProps {
 /** Charts redraw from the session on a timer, never from React state: at most this often while playing. */
 const REFRESH_MS = 250;
 const PLOT_HEIGHT = 170;
+/** The rolling figures look back one twentieth of the run: smooth enough to trend, short enough to show a change. */
+const WINDOW_PARTS = 20;
 
 const LEGEND_LABEL: Record<ChartModel['id'], string> = {
   wip: 'WIP legend',
@@ -49,6 +51,7 @@ export function TrendCharts(props: TrendChartsProps) {
     stations,
     bottleneckId,
     colors,
+    window: runLength / WINDOW_PARTS,
   });
   // The legend only needs names and colours, which don't depend on the samples.
   const structure = useMemo(
@@ -60,8 +63,9 @@ export function TrendCharts(props: TrendChartsProps) {
         stations,
         bottleneckId,
         colors: { stations: theme.scene.techs, bottleneck: theme.color.accent },
+        window: runLength / WINDOW_PARTS,
       }),
-    [warmUp, products, stations, bottleneckId, theme],
+    [warmUp, runLength, products, stations, bottleneckId, theme],
   );
 
   useEffect(() => {
