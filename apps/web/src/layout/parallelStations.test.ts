@@ -86,6 +86,15 @@ describe('PS-2 AC3: connecting a same-type sibling offers a parallel station', (
     expect(s().products.map((p) => p.routing[0]!.alternates)).toEqual([[a2], [a2]]);
     expect(s().parallelOffer).toBeNull();
   });
+  it('undo and redo clear a pending offer', () => {
+    s().connect(out(buf), inp(a1));
+    s().connect(out(buf), inp(a2));
+    expect(s().parallelOffer).not.toBeNull();
+    s().undo();
+    expect(s().parallelOffer).toBeNull();
+    s().redo();
+    expect(s().parallelOffer).toBeNull();
+  });
   it('dismissing changes no routing', () => {
     s().connect(out(buf), inp(a1));
     s().connect(out(buf), inp(a2));

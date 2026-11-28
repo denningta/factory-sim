@@ -259,6 +259,39 @@ describe('PS-1 AC1: dispatch to a candidate with room (ADR-0018 §2)', () => {
   });
 });
 
+describe('PS-1 AC1: a branch holding several options next to another branch', () => {
+  it('P1+P2 behind a shared buffer and P3 direct: all three take parts in listed order, then later parts wait', () => {
+    const spec: Spec = {
+      stations: [
+        { id: 'U', cycle: 1 },
+        { id: 'P1', cycle: 100 },
+        { id: 'P2', cycle: 100 },
+        { id: 'P3', cycle: 100 },
+      ],
+      buffers: [{ id: 'B', capacity: 50 }],
+      links: [
+        ['src', 'U'],
+        ['U', 'B'],
+        ['B', 'P1', 0],
+        ['B', 'P2', 0],
+        ['U', 'P3', 0],
+        ['P1', 'sink'],
+        ['P2', 'sink'],
+        ['P3', 'sink'],
+      ],
+      routing: {
+        A: [{ stationId: 'U' }, { stationId: 'P1', alternates: ['P2', 'P3'] }],
+      },
+    };
+    const { events } = run(spec, { runLength: 45 });
+    // Each branch is ranked by its best option; with all idle they fill in listed order, and
+    // once all three are busy (direct hand-offs) later parts wait.
+    const used = stationsUsed(events, ['P1', 'P2', 'P3']);
+    expect(used.slice(0, 3)).toEqual(['P1', 'P2', 'P3']);
+    expect(used.slice(3).every((u) => u === undefined)).toBe(true);
+  });
+});
+
 describe('PS-1 AC2: parallel perBatch stations consolidate (ADR-0018 §3)', () => {
   const autoclave = { capacity: 3, batchSize: 3, cure: 100 };
 

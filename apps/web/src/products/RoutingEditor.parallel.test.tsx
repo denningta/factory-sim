@@ -37,9 +37,38 @@ describe('PS-2 AC1: the routing editor shows and edits a step’s parallel stati
     ]);
     await user.click(menu.getByRole('menuitem', { name: /autoclave 2/i }));
     expect(s().products[0]!.routing[0]!.alternates).toHaveLength(1);
-    expect(steps.getByText(/Autoclave 1 or Autoclave 2|^or$/i)).toBeTruthy();
+    // The alternate renders as "or <name>" right after the step's primary station.
+    const or = steps.getByText('or');
+    expect(or.parentElement?.textContent).toBe('orAutoclave 2×');
+    expect((steps.getByRole('combobox', { name: /station for step 1/i }) as HTMLSelectElement).value).toBe(a1);
     await user.click(steps.getByRole('button', { name: /remove parallel station autoclave 2/i }));
     expect(s().products[0]!.routing[0]!.alternates ?? []).toEqual([]);
+  });
+  it('the picker closes on an outside click and when focus leaves it', async () => {
+    const user = userEvent.setup();
+    const a1 = ws(10, 'Autoclave 1');
+    ws(15, 'Autoclave 2');
+    const pid = s().addProduct().id;
+    s().addRoutingStep(pid, a1);
+    render(
+      <div>
+        <button type="button">elsewhere</button>
+        <ProductsPanel useStore={store} />
+      </div>,
+    );
+    const open = async () =>
+      user.click(await screen.findByRole('button', { name: /\+ parallel station/i }));
+    const menu = () => screen.queryByRole('menu', { name: /parallel station for step 1/i });
+    await open();
+    expect(menu()).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'elsewhere' }));
+    expect(menu()).toBeNull();
+    await open();
+    expect(menu()).toBeTruthy();
+    await user.tab({ shift: true }); // focus leaves the picker without a click
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(menu()).toBeNull();
   });
   it('flags an alternate that is not connected', async () => {
     const a1 = ws(10, 'Autoclave 1');
