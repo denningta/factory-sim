@@ -24,19 +24,13 @@
       "screen": "layout",
       "actions": [
         {
-          "click": "text=New type\u2026"
-        },
-        {
-          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='buffer')); if(s){const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'buffer'); s.dispatchEvent(new Event('change',{bubbles:true}));} })()"
-        },
-        {
-          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='Flow rack')); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'flow-rack'); s.dispatchEvent(new Event('change',{bubbles:true})); })()"
+          "click": "li[aria-label=\"Buffer / rack\"] button"
         },
         {
           "wait": 500
         },
         {
-          "eval": "document.querySelector('[aria-label=\"3D model preview\"]')?.scrollIntoView({block:'center'})"
+          "eval": "document.querySelector('[aria-label^=\"3D preview of\"]')?.scrollIntoView({block:'center'})"
         }
       ],
       "settle": 1500
@@ -46,19 +40,13 @@
       "screen": "layout",
       "actions": [
         {
-          "click": "text=New type\u2026"
-        },
-        {
-          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='conveyor')); if(s){const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'conveyor'); s.dispatchEvent(new Event('change',{bubbles:true}));} })()"
-        },
-        {
-          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='Roller conveyor')); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'roller-conveyor'); s.dispatchEvent(new Event('change',{bubbles:true})); })()"
+          "click": "li[aria-label=\"Conveyor\"] button"
         },
         {
           "wait": 500
         },
         {
-          "eval": "document.querySelector('[aria-label=\"3D model preview\"]')?.scrollIntoView({block:'center'})"
+          "eval": "document.querySelector('[aria-label^=\"3D preview of\"]')?.scrollIntoView({block:'center'})"
         }
       ],
       "settle": 1500
@@ -68,19 +56,13 @@
       "screen": "layout",
       "actions": [
         {
-          "click": "text=New type\u2026"
-        },
-        {
-          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='source')); if(s){const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'source'); s.dispatchEvent(new Event('change',{bubbles:true}));} })()"
-        },
-        {
-          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='Pallet of stock')); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'pallet-source'); s.dispatchEvent(new Event('change',{bubbles:true})); })()"
+          "click": "li[aria-label=\"Source (material release)\"] button"
         },
         {
           "wait": 500
         },
         {
-          "eval": "document.querySelector('[aria-label=\"3D model preview\"]')?.scrollIntoView({block:'center'})"
+          "eval": "document.querySelector('[aria-label^=\"3D preview of\"]')?.scrollIntoView({block:'center'})"
         }
       ],
       "settle": 1500
@@ -90,22 +72,72 @@
       "screen": "layout",
       "actions": [
         {
-          "click": "text=New type\u2026"
-        },
-        {
-          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='sink')); if(s){const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'sink'); s.dispatchEvent(new Event('change',{bubbles:true}));} })()"
-        },
-        {
-          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='Shipping pallet')); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'shipping-sink'); s.dispatchEvent(new Event('change',{bubbles:true})); })()"
+          "click": "li[aria-label=\"Sink (shipping)\"] button"
         },
         {
           "wait": 500
         },
         {
-          "eval": "document.querySelector('[aria-label=\"3D model preview\"]')?.scrollIntoView({block:'center'})"
+          "eval": "document.querySelector('[aria-label^=\"3D preview of\"]')?.scrollIntoView({block:'center'})"
         }
       ],
       "settle": 1500
+    },
+    {
+      "name": "simulate-mid-run",
+      "screen": "simulate",
+      "settle": 800,
+      "actions": [
+        {
+          "waitFor": "canvas"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "eval": "(() => { const c = document.querySelector('canvas'); for (let i=0;i<8;i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: 640, clientY: 400, bubbles: true, cancelable: true })); })()"
+        },
+        {
+          "fill": ["input[type=range]", "60"]
+        },
+        {
+          "click": "role=button[name=\"Play\"]"
+        },
+        {
+          "wait": 14000
+        },
+        {
+          "click": "role=button[name=\"Pause\"]"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "simulate-finished-sink",
+      "screen": "simulate",
+      "settle": 800,
+      "actions": [
+        {
+          "waitFor": "canvas"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "click": "text=Run to end"
+        },
+        {
+          "wait": 2500
+        },
+        {
+          "eval": "(() => { const c = document.querySelector('canvas'); for (let i=0;i<3;i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, clientX: 120, clientY: 700, bubbles: true, cancelable: true })); })()"
+        },
+        {
+          "wait": 800
+        }
+      ]
     }
   ]
 }
