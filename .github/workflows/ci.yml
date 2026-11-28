@@ -86,7 +86,7 @@ jobs:
       - name: Library drag (compose build, known camera pose)
         run: BASE_URL="http://localhost:$(sed -n 's/^APP_PORT=//p' .env)" node apps/web/e2e/library-drag.e2e.mjs
       - name: Parallel-station offer (Vite dev server)
-        # One retry: its click probing flakes about 1 run in 6 on a loaded machine. Two failures fail the job.
+        # One retry for a known flake, tracked in #226 (remove the retry when fixed). Two failures fail the job.
         run: node apps/web/e2e/parallel-offer.e2e.mjs || node apps/web/e2e/parallel-offer.e2e.mjs
       - name: Logs on failure
         if: failure()

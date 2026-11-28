@@ -13,6 +13,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox } from 'playwright-core';
+import { waitUntilStable } from './framing.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -168,7 +169,7 @@ try {
     });
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
-  await page.waitForTimeout(1500); // let the camera settle after the last drop (flaky under CI load)
+  await waitUntilStable(page, page.locator('canvas').first()); // camera settled after the last drop
   const c0 = await centre();
   const eq = await st((s) => s.equipment.map((e) => ({ id: e.id, at: e.position })));
   check(eq.length === 3, 'three items placed by dragging from the library');

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // HF-1 e2e: a real mouse drag (not synthetic DOM events) from the library onto the 3D view places
-// one item per base type. Run: node apps/web/e2e/library-drag.e2e.mjs  (not yet part of `pnpm check`;
-// the repo has no Playwright runner, so it uses playwright-core like scripts/screenshot.mjs).
+// one item per base type, at the pinned floor points of the default camera. Run:
+// node apps/web/e2e/library-drag.e2e.mjs  (also `pnpm --filter @factory-sim/web e2e`). Not part of
+// `pnpm check`; CI runs it in the `e2e` job against the compose build. Uses playwright-core like
+// scripts/screenshot.mjs.
 // Env: BROWSER=chromium|firefox (default chromium), CHROMIUM_PATH, BASE_URL (skip Vite; use that build).
 import { spawn } from 'node:child_process';
 import process from 'node:process';
@@ -11,6 +13,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox } from 'playwright-core';
+import { REF_CANVAS, pinCanvas, waitUntilStable } from './framing.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -37,7 +40,7 @@ const TYPES = [
 // Known camera pose (reviewer note on #201): the default fit for the reference model at 1280×800
 // is deterministic, so each drop pixel must land at a pinned floor point (m). A constant offset on
 // every drop would pass the self-calibrated check below but not this one.
-const POSE_TOLERANCE_M = 1.5; // grid snap (1 m) rounds each axis by up to 0.5
+const POSE_TOLERANCE_M = 0.75; // drops snap to the 1 m grid; the pose itself is exact (see framing.mjs)
 const EXPECTED = {
   Workstation: { x: 7, y: 23 },
   'Buffer / rack': { x: 11, y: 22 },
@@ -144,12 +147,11 @@ try {
   await page.waitForLoadState('networkidle');
   const canvas = page.locator('canvas').first();
   await canvas.waitFor();
-  // Framing diagnostics: the same pixel only maps to the same floor point if the canvas matches.
-  console.log(
-    `canvas ${JSON.stringify(await canvas.boundingBox())} dpr ${await page.evaluate(() => devicePixelRatio)}`,
-  );
-  await page.waitForTimeout(1500);
-  // Page-pixel drop points on the empty part of the floor in the default iso view.
+  await waitUntilStable(page, canvas);
+  const box = await pinCanvas(page, canvas);
+  console.log(`canvas ${JSON.stringify(box)} viewport ${JSON.stringify(page.viewportSize())}`);
+  // Drop points on the empty part of the floor in the default iso view, as offsets from the
+  // reference canvas origin (so they follow the canvas, not the page).
   const spots = [
     [620, 600],
     [700, 650],
@@ -157,7 +159,7 @@ try {
     [760, 580],
     [660, 700],
     [600, 560],
-  ];
+  ].map(([x, y]) => [x - REF_CANVAS.x + box.x, y - REF_CANVAS.y + box.y]);
   const landed = [];
   for (const [i, name] of TYPES.entries()) {
     const before = saved.equipment.length;
