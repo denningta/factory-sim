@@ -40,7 +40,9 @@ describe('PS-2 AC1: the routing editor shows and edits a step’s parallel stati
     // The alternate renders as "or <name>" right after the step's primary station.
     const or = steps.getByText('or');
     expect(or.parentElement?.textContent).toBe('orAutoclave 2×');
-    expect((steps.getByRole('combobox', { name: /station for step 1/i }) as HTMLSelectElement).value).toBe(a1);
+    expect(
+      (steps.getByRole('combobox', { name: /station for step 1/i }) as HTMLSelectElement).value,
+    ).toBe(a1);
     await user.click(steps.getByRole('button', { name: /remove parallel station autoclave 2/i }));
     expect(s().products[0]!.routing[0]!.alternates ?? []).toEqual([]);
   });
