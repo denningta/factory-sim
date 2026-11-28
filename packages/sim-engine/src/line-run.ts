@@ -1,8 +1,9 @@
 /**
  * `createRun` (SE-6): runs a compiled line on the kernel. Parts follow their routing step by
- * step, choosing among a step's parallel stations where the paths split (ADR-0018); every place a part can occupy (connection, buffer, conveyor, station, sink) is a
- * `Place` with a capacity and a FIFO of parts waiting for room. Room is reserved the moment
- * it is granted and the move is delivered as a zero-delay event, like the kernel's queues.
+ * step, choosing among a step's parallel stations where the paths split (ADR-0018); every
+ * place a part can occupy (connection, buffer, conveyor, station, sink) is a `Place` with a
+ * capacity and a FIFO of parts waiting for room. Room is reserved the moment it is granted
+ * and the move is delivered as a zero-delay event, like the kernel's queues.
  *
  * Engine rules (line-api.ts): the source releases only when the first hop has room
  * (nothing queues at it) and the next release is due one interval later; load/unload counts
