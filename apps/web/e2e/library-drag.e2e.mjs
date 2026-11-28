@@ -75,10 +75,17 @@ if (!BASE_URL) {
     }
   };
   process.on('exit', stop);
-  await new Promise((ok, fail) => {
-    const t = setTimeout(() => fail(new Error('vite did not start')), 60_000);
-    vite.stdout.on('data', (b) => String(b).includes('Local:') && (clearTimeout(t), ok()));
-  });
+  // Poll the URL: Vite's "Local:" banner isn't reliably printed on CI.
+  for (const t0 = Date.now(); ; await new Promise((r) => setTimeout(r, 500))) {
+    if (
+      await fetch(`http://localhost:${port}/`).then(
+        () => true,
+        () => false,
+      )
+    )
+      break;
+    if (Date.now() - t0 > 60_000) throw new Error('vite did not start');
+  }
   origin = `http://localhost:${port}`;
 }
 
