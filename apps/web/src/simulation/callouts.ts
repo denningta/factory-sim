@@ -179,7 +179,7 @@ export function placeCards(
 }
 
 /** Most cards drawn at once, plus the bottleneck's: each is a draw call (ADR-0014). */
-export const MAX_CALLOUTS = 4;
+export const MAX_CALLOUTS = 5;
 
 const nearest: number[] = [];
 
@@ -197,6 +197,7 @@ export function pickCalloutStations(
 ): string[] {
   out.length = 0;
   nearest.length = 0;
+  if (limit <= 0) return out; // nothing fits; the bottleneck rule below is for a non-empty pool
   for (const s of stations) {
     const d = Math.hypot(s.x - camera.x, s.y - camera.y, s.z - camera.z);
     let j = out.length;

@@ -84,8 +84,16 @@ describe('EQ-5: draw calls per equipment type, not per size', () => {
       }
     const groups = groupEquipment(store.getState().equipment);
     expect(groups).toHaveLength(2);
-    const meshes = (g: (typeof groups)[number]) => g.lods.reduce((n, l) => n + l.length, 0);
-    expect(planBatches(groups).length).toBeLessThanOrEqual(meshes(groups[0]!) + meshes(groups[1]!));
+    // One batch per distinct (role, unit geometry) across both types' parts and LODs.
+    const distinct = new Set(
+      groups.flatMap((g) =>
+        g.lods.flat().map((p) => {
+          const u = unitGeometryArgs(p);
+          return `${p.role}|${u.shape}|${u.args.join(',')}`;
+        }),
+      ),
+    );
+    expect(planBatches(groups)).toHaveLength(distinct.size);
   });
 
   it('size is encoded in the instance transform, and each part keeps its own absolute size', () => {

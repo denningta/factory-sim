@@ -237,7 +237,8 @@ export function StationCallouts({
     }
     // Screen-space anchors, then lift overlapping cards apart.
     scratch.anchorsLive.length = 0;
-    live.forEach((c, i) => {
+    for (let i = 0; i < live.length; i++) {
+      const c = live[i]!;
       const a = scratch.anchors[i]!;
       const p = scratch.a.set(c.station.position.x, c.station.height, c.station.position.y);
       a.depth = Math.abs(scratch.b.copy(p).applyMatrix4(camera.matrixWorldInverse).z);
@@ -245,7 +246,7 @@ export function StationCallouts({
       a.x = ((a.ndc.x + 1) / 2) * size.width;
       a.y = ((1 - a.ndc.y) / 2) * size.height;
       scratch.anchorsLive.push(a);
-    });
+    }
     const spots = placeCards(
       scratch.anchorsLive,
       { w: CARD_W, h: CARD_H },
@@ -255,7 +256,8 @@ export function StationCallouts({
       scratch.spots,
     );
     const pos = leaders.geometry.getAttribute('position') as THREE.BufferAttribute;
-    live.forEach((c, i) => {
+    for (let i = 0; i < live.length; i++) {
+      const c = live[i]!;
       const a = scratch.anchors[i]!;
       const spot = spots[i]!;
       const ppm = pixelsPerMeter(cam, size.height, a.depth);
@@ -274,7 +276,7 @@ export function StationCallouts({
       unprojectPx(ex, ey, a.ndc.z, camera, size, scratch.b);
       pos.setXYZ(2 * i, c.station.position.x, c.station.height, c.station.position.y);
       pos.setXYZ(2 * i + 1, scratch.b.x, scratch.b.y, scratch.b.z);
-    });
+    }
     pos.needsUpdate = true;
     leaders.geometry.setDrawRange(0, live.length * 2);
   });

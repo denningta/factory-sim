@@ -38,8 +38,8 @@ describe('SF-8 AC3: station overlays are instanced, not one mesh set per station
 });
 
 describe('CL-3: the callout pool is small', () => {
-  it('draws at most 4 cards plus the bottleneck', () => {
-    expect(MAX_CALLOUTS).toBeLessThanOrEqual(4);
+  it('draws at most 5 cards plus the bottleneck', () => {
+    expect(MAX_CALLOUTS).toBeLessThanOrEqual(5);
   });
 });
 
