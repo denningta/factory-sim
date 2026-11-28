@@ -67,16 +67,16 @@ describe('PS-3 AC1: grouped utilization rows', () => {
     expect(screen.getByRole('img', { name: /^Cut: .*working 60\.0%/ })).toBeTruthy();
   });
 
-  it('flags the group, not a member, as the bottleneck', () => {
+  it('flags the group row, not a member, as the bottleneck', () => {
     render(
       <UtilizationBars
         stats={stats}
         stations={stations}
         techs={techs}
         products={routed}
-        bottleneckId="s2"
+        bottleneckId="s1"
       />,
     );
-    expect(screen.getByText('▲ Bottleneck').closest('li')?.textContent).toContain('Weld');
+    expect(screen.getByText('▲ Bottleneck').closest('li')?.textContent).toContain('Saw ×2');
   });
 });

@@ -53,22 +53,19 @@ describe('PS-3 AC1: a step with alternates is one group', () => {
 });
 
 describe('PS-3 AC2: bottleneck detection ranks groups', () => {
-  it('flags a busy group over a single station busier than any one member', () => {
-    const busy = [
-      row('saw', 'Saw', 70),
-      row('a1', 'Autoclave 1', 95),
-      row('a2', 'Autoclave 2', 55),
-    ];
-    const units = groupSteps(busy, [{ routing: [{ stationId: 'a1', alternates: ['a2'] }] }]);
-    // Members average 75% so the 70% saw is not the constraint, though member a1 alone is 95%.
-    expect(findBottleneck(units)).toBe('a1');
-    expect(bottleneckStationId(units)).toBe('a1');
+  it('demotes a hot station whose twin is idle: the single busier station wins', () => {
+    const r = [row('saw', 'Saw', 70), row('a1', 'Autoclave 1', 95), row('a2', 'Autoclave 2', 30)];
+    // Without grouping, a1 (95%) would be the constraint; the step as a whole averages 62.5%.
+    expect(findBottleneck(r)).toBe('a1');
+    const units = groupSteps(r, [{ routing: [{ stationId: 'a1', alternates: ['a2'] }] }]);
+    expect(findBottleneck(units)).toBe('saw');
+    expect(bottleneckStationId(units)).toBe('saw');
   });
 
-  it('two half-busy parallel stations do not outrank a single station at 60%', () => {
-    const r = [row('a1', 'A 1', 55), row('a2', 'A 2', 58), row('s', 'Saw', 60)];
+  it('keeps a group that is busy as a whole as the bottleneck, flagged by its first station', () => {
+    const r = [row('saw', 'Saw', 70), row('a1', 'Autoclave 1', 95), row('a2', 'Autoclave 2', 75)];
     const units = groupSteps(r, [{ routing: [{ stationId: 'a1', alternates: ['a2'] }] }]);
-    expect(findBottleneck(units)).toBe('s');
+    expect(findBottleneck(units)).toBe('a1');
   });
 
   it('points a group bottleneck at its busiest member for the layout and halo', () => {
