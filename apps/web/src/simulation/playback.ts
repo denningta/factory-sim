@@ -81,6 +81,8 @@ export function createPlayback(
       const start = nowMs();
       do run.runUntil(run.now + OFF_CHUNK);
       while (!run.done && nowMs() - start < sliceMs);
+      // No events are recorded while off, so read the engine's current states for the cards.
+      stationStates.seed(run.stationStates());
     },
     step() {
       run.step();
