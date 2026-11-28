@@ -98,7 +98,7 @@
           "eval": "(() => { const c = document.querySelector('canvas'); for (let i=0;i<8;i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: 640, clientY: 400, bubbles: true, cancelable: true })); })()"
         },
         {
-          "fill": ["input[type=range]", "60"]
+          "fill": ["input[type=range]", "400"]
         },
         {
           "click": "role=button[name=\"Play\"]"
@@ -111,31 +111,6 @@
         },
         {
           "wait": 600
-        }
-      ]
-    },
-    {
-      "name": "simulate-finished-sink",
-      "screen": "simulate",
-      "settle": 800,
-      "actions": [
-        {
-          "waitFor": "canvas"
-        },
-        {
-          "wait": 1500
-        },
-        {
-          "click": "text=Run to end"
-        },
-        {
-          "wait": 2500
-        },
-        {
-          "eval": "(() => { const c = document.querySelector('canvas'); for (let i=0;i<3;i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, clientX: 120, clientY: 700, bubbles: true, cancelable: true })); })()"
-        },
-        {
-          "wait": 800
         }
       ]
     }
