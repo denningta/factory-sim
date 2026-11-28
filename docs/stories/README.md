@@ -120,6 +120,17 @@ Order (lead, 2026-11-24): UI-1 ∥ UI-7 → UI-9 → UI-2 ∥ UI-5 → UI-6 ∥ 
 
 Planned 2026-11-26 (product owner): sprint 9 focuses on the 3D experience. UI-8 is closed and split into SF-1 (bench, machine), SF-2 (technicians) and SF-8 (scene); its other models go to UI-11. The autoclave gets a real cure cycle (fixed cure time per batch, partial batch after a max wait). Parts are carried at bench height, not along the overhead connections. Up to 2 builders. Order (lead): SF-0 (lead) → SF-1 ∥ SF-3 → SF-6 ∥ SF-4 → SF-2 ∥ SF-7 → SF-5 → SF-8. SF-7 stays in `equipment/` and SF-5 does the autoclave animation in `simulation/`, so SF-2 and SF-7 don't share a module.
 
+## Sprint 11: Cleanup (issue-specs, 2 builders)
+
+| ID                                                          | Epic              | Pts | Priority | Depends on |
+| ----------------------------------------------------------- | ----------------- | --- | -------- | ---------- |
+| [CL-1](https://github.com/denningta/factory-sim/issues/204) | Simulation engine | 2   | Should   | —          |
+| [CL-2](https://github.com/denningta/factory-sim/issues/214) | Parallel stations | 3   | Could    | —          |
+| [CL-3](https://github.com/denningta/factory-sim/issues/198) | Shop floor        | 3   | Could    | CL-1       |
+| [CL-4](https://github.com/denningta/factory-sim/issues/201) | Platform          | 3   | Should   | CL-2       |
+
+Cleanup sprint chosen by the product owner, 2026-11-28. The GitHub issue is the spec. #169 closed as a duplicate of #204. Order: CL-1 (simulation) ∥ CL-2 (routing editor + engine) → CL-3 (simulation, after CL-1) ∥ CL-4 (e2e + CI workflow; the lead approves the CI change). Still unscheduled: #167, #181, #192, #218, #219.
+
 ## Sprint 10 (proposed): Parallel stations, lighter floor, trends (23 pts + UI-11)
 
 | ID                                                           | Epic              | Pts | Priority | Depends on |
