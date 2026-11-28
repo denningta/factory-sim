@@ -1,0 +1,40 @@
+{
+  "project": "docs/screenshots/PS-3/project.json",
+  "shots": [
+    {
+      "name": "results-grouped",
+      "screen": "simulate",
+      "actions": [
+        {
+          "click": "text=Run to end"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "click": "role=tab[name=/Results/i]"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "role=button[name=/Weld \u00d72/]"
+        }
+      ],
+      "settle": 500
+    },
+    {
+      "name": "simulate-tile",
+      "screen": "simulate",
+      "actions": [
+        {
+          "click": "text=Run to end"
+        },
+        {
+          "wait": 1500
+        }
+      ],
+      "settle": 1000
+    }
+  ]
+}
