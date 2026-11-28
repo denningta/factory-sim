@@ -83,6 +83,19 @@ describe('UI-11 AC1: roller-conveyor has rollers and direction chevrons', () => 
     expect(rollers.length).toBeGreaterThanOrEqual(8);
     const chevrons = parts.filter((p) => p.shape === 'box' && p.role === 'accent');
     expect(chevrons.length).toBeGreaterThanOrEqual(2);
+    // Each arrowhead is a run of bars (same x, ascending z) that narrow toward the output (+z).
+    const bars = chevrons.map((p) => ({ z: p.position[2], width: (p as { size: Vec3 }).size[0] }));
+    const heads: (typeof bars)[] = [];
+    for (const b of [...bars].sort((a, c) => a.z - c.z)) {
+      const last = heads[heads.length - 1];
+      if (last && b.z - last[last.length - 1]!.z < 0.5) last.push(b);
+      else heads.push([b]);
+    }
+    expect(heads.length).toBeGreaterThanOrEqual(2);
+    for (const h of heads) {
+      expect(h.length).toBeGreaterThanOrEqual(2);
+      for (let k = 1; k < h.length; k++) expect(h[k]!.width).toBeLessThan(h[k - 1]!.width);
+    }
   });
 
   it('input is at the back and output at the front, like every conveyor', () => {
