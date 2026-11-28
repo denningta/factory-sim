@@ -104,7 +104,7 @@ function DimensionLabels() {
  * floor edits and window resizes would otherwise throw away the user's orbit (#57). This is
  * the only place the initial pose is set.
  */
-function CameraRig() {
+export function CameraRig() {
   const fitTick = useEditorStore((s) => s.fitTick);
   const viewMode = useEditorStore((s) => s.viewMode);
   const camera = useThree((s) => s.camera);

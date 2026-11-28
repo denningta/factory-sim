@@ -63,3 +63,11 @@ export function roleMaterial(role: MaterialRole): THREE.MeshStandardMaterial {
   }
   return m;
 }
+
+export function roleColorInto(
+  _role: MaterialRole,
+  _bodyColor: string,
+  _out: THREE.Color,
+): THREE.Color {
+  throw new Error('not implemented');
+}

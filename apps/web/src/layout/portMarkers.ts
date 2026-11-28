@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import type { Theme } from '../ui/tokens';
 import type { Connection, Equipment, PortRef } from '@factory-sim/schema';
 
@@ -81,4 +82,13 @@ export function portColors(
   return i.kind === 'output'
     ? { fill: theme.scene.flow, ink: theme.scene.background }
     : { fill: theme.scene.grid, ink: theme.scene.label };
+}
+
+export function dimPortFill(
+  _fill: string,
+  _opacity: number,
+  _theme: Theme,
+  _out: THREE.Color,
+): THREE.Color {
+  throw new Error('not implemented');
 }

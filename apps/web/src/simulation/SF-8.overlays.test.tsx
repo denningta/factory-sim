@@ -33,7 +33,13 @@ describe('SF-8 AC3: station overlays are instanced, not one mesh set per station
     const meshes = container.querySelectorAll('mesh, instancedmesh').length;
     const cards = container.querySelectorAll('primitive').length;
     expect(meshes).toBeLessThanOrEqual(8); // 4 stack-light segments, outlines, halo
-    expect(cards).toBeLessThanOrEqual(2 * (MAX_CALLOUTS + 1)); // a sprite and a leader per card
+    expect(cards).toBeLessThanOrEqual(MAX_CALLOUTS + 1 + 1); // a sprite per card, one merged leader set
+  });
+});
+
+describe('CL-3: the callout pool is small', () => {
+  it('draws at most 4 cards plus the bottleneck', () => {
+    expect(MAX_CALLOUTS).toBeLessThanOrEqual(4);
   });
 });
 
