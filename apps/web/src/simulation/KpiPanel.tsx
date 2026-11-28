@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { computeKpis, type KpiRow } from './kpis';
 import type { RunSession } from './runSession';
 import { BottleneckTile } from './BottleneckTile';
+import type { GroupingProduct } from './stepGroups';
 import { KpiTile, LeadTimeIcon, ThroughputIcon, WipIcon } from './KpiTile';
 import styles from './KpiPanel.module.css';
 
@@ -20,7 +21,7 @@ export function KpiPanel({
   stations,
 }: {
   session: RunSession;
-  products: readonly { id: string; name: string }[];
+  products: readonly ({ id: string; name: string } & GroupingProduct)[];
   shiftLength: number;
   stations: readonly { id: string; name: string }[];
 }) {
@@ -62,7 +63,7 @@ export function KpiPanel({
         unit="min"
         sub={perProduct(rows, (r) => minutes(r.leadTime))}
       />
-      <BottleneckTile session={session} stations={stations} />
+      <BottleneckTile session={session} stations={stations} products={products} />
     </section>
   );
 }

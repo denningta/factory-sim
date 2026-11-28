@@ -69,7 +69,13 @@ describe('PS-3 AC1: grouped utilization rows', () => {
 
   it('flags the group, not a member, as the bottleneck', () => {
     render(
-      <UtilizationBars stats={stats} stations={stations} techs={techs} products={routed} bottleneckId="s2" />,
+      <UtilizationBars
+        stats={stats}
+        stations={stations}
+        techs={techs}
+        products={routed}
+        bottleneckId="s2"
+      />,
     );
     expect(screen.getByText('▲ Bottleneck').closest('li')?.textContent).toContain('Weld');
   });

@@ -5,6 +5,7 @@ import { computeKpis, formatLeadTime, littlesLaw } from '../simulation/kpis';
 import type { RunSession } from '../simulation/runSession';
 import { isStale, useSessionStore } from '../simulation/sessionStore';
 import { findBottleneck } from '../simulation/stationStatus';
+import { bottleneckStationId, groupSteps } from '../simulation/stepGroups';
 import { stationUtilization } from '../simulation/utilization';
 import { Badge, Button, EmptyState, Section, StatTile } from '../ui';
 import { bottleneckContext } from './bottleneckContext';
@@ -81,15 +82,32 @@ export function ResultsScreen({
   const kpis = computeKpis(stats, products, shiftLength);
   const little = littlesLaw(kpis.total);
   const wanted = demandPerShift(demand, release, shiftLength);
-  const rows = stationUtilization(stats, stations);
-  const bottleneckId = findBottleneck(rows);
-  const bottleneck = rows.find((r) => r.id === bottleneckId);
-  const context = bottleneckId
-    ? bottleneckContext(
-        connections,
-        rows.map((r) => ({ id: r.id, blocked: r.blocked / 100, starved: r.starved / 100 })),
-        bottleneckId,
+  const stationRows = stationUtilization(stats, stations);
+  // Parallel stations of one step are judged as a group (PS-3).
+  const units = groupSteps(stationRows, products);
+  const bottleneckId = findBottleneck(units);
+  const bottleneck = units.find((r) => r.id === bottleneckId);
+  const memberIds = bottleneck?.members?.map((m) => m.id) ?? [bottleneckId ?? ''];
+  const contexts = bottleneckId
+    ? memberIds.map((id) =>
+        bottleneckContext(
+          connections,
+          stationRows.map((r) => ({
+            id: r.id,
+            blocked: r.blocked / 100,
+            starved: r.starved / 100,
+          })),
+          id,
+        ),
       )
+    : [];
+  // A group's siblings sit beside each other, so they never count as its own upstream or downstream.
+  const outside = (ids: string[]) => [...new Set(ids)].filter((id) => !memberIds.includes(id));
+  const context = bottleneckId
+    ? {
+        blockedUpstream: outside(contexts.flatMap((c) => c.blockedUpstream)),
+        starvedDownstream: outside(contexts.flatMap((c) => c.starvedDownstream)),
+      }
     : null;
   const sentence = context
     ? [
@@ -180,10 +198,13 @@ export function ResultsScreen({
           {bottleneck ? (
             <>
               <strong className={styles.bottleneckName}>
-                {bottleneck.name}, {bottleneck.working.toFixed(0)}% working
+                {bottleneck.name}, {bottleneck.working.toFixed(0)}%
+                {bottleneck.members ? ' average' : ''} working
               </strong>
               <p className={styles.sentence}>{sentence}</p>
-              <Button onClick={() => onOpenInLayout(bottleneck.id)}>Open in Layout →</Button>
+              <Button onClick={() => onOpenInLayout(bottleneckStationId(units) ?? bottleneck.id)}>
+                Open in Layout →
+              </Button>
             </>
           ) : (
             <p className={styles.sentence}>No station has worked yet.</p>
@@ -196,6 +217,7 @@ export function ResultsScreen({
           stats={stats}
           stations={stations}
           techs={technicians}
+          products={products}
           bottleneckId={bottleneckId}
         />
       </Section>

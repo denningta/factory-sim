@@ -1,4 +1,5 @@
 import type { RunStats } from '@factory-sim/sim-engine';
+import { useState } from 'react';
 import { stateLabel } from '../simulation/stationStatus';
 import { Legend } from '../ui/Legend';
 import {
@@ -8,7 +9,7 @@ import {
   type TechKey,
   type UtilRow,
 } from '../simulation/utilization';
-import type { GroupingProduct } from '../simulation/stepGroups';
+import { groupSteps, type GroupingProduct, type StationUnit } from '../simulation/stepGroups';
 import styles from './UtilizationBars.module.css';
 
 type Named = { id: string; name: string };
@@ -34,6 +35,83 @@ const TECH_SEGMENTS: Segment<TechKey>[] = [
 
 const pct = (v: number) => `${v.toFixed(1)}%`;
 
+function Bar<K extends string>({
+  name,
+  row,
+  segments,
+}: {
+  name: string;
+  row: UtilRow<K>;
+  segments: Segment<K>[];
+}) {
+  return (
+    <div
+      role="img"
+      aria-label={`${name}: ${segments.map((s) => `${s.label.toLowerCase()} ${pct(row[s.key])}`).join(', ')}`}
+      className={styles.bar}
+    >
+      {segments
+        // Zero-width segments would still add a gap and stop a full bar short of the track.
+        .filter((s) => row[s.key] > 0)
+        .map((s) => (
+          <span
+            key={s.key}
+            title={`${s.label} ${pct(row[s.key])}`}
+            className={styles[s.className]}
+            // eslint-disable-next-line no-restricted-syntax -- the width is the measured share
+            style={{ width: `${row[s.key]}%` }}
+          />
+        ))}
+    </div>
+  );
+}
+
+/** A station row; a group of parallel stations (PS-3) expands to show each station's own bar. */
+function Row<K extends string>({
+  row,
+  segments,
+  bottleneckId,
+}: {
+  row: UtilRow<K> & { working: number; members?: (UtilRow<K> & { working: number })[] };
+  segments: Segment<K>[];
+  bottleneckId?: string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const flag = row.id === bottleneckId && <span className={styles.flag}> ▲ Bottleneck</span>;
+  return (
+    <li className={styles.row}>
+      <span className={styles.name}>
+        {row.members ? (
+          <button
+            type="button"
+            className={styles.toggle}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            <span aria-hidden="true">{open ? '▾' : '▸'}</span> {row.name}
+          </button>
+        ) : (
+          row.name
+        )}
+        {flag}
+      </span>
+      <span className={styles.share}>{pct(row.working)}</span>
+      <Bar name={row.name} row={row} segments={segments} />
+      {row.members && open && (
+        <ul aria-label={`${row.name} stations`} className={styles.members}>
+          {row.members.map((m) => (
+            <li key={m.id} className={styles.row}>
+              <span className={styles.name}>{m.name}</span>
+              <span className={styles.share}>{pct(m.working)}</span>
+              <Bar name={m.name} row={m} segments={segments} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 function Group<K extends string>({
   label,
   rows,
@@ -41,7 +119,7 @@ function Group<K extends string>({
   bottleneckId,
 }: {
   label: string;
-  rows: (UtilRow<K> & { working: number })[];
+  rows: (UtilRow<K> & { working: number; members?: (UtilRow<K> & { working: number })[] })[];
   segments: Segment<K>[];
   bottleneckId?: string | null;
 }) {
@@ -56,31 +134,7 @@ function Group<K extends string>({
       />
       <ul aria-label={label} className={styles.list}>
         {sorted.map((r) => (
-          <li key={r.id} className={styles.row}>
-            <span className={styles.name}>
-              {r.name}
-              {r.id === bottleneckId && <span className={styles.flag}> ▲ Bottleneck</span>}
-            </span>
-            <span className={styles.share}>{pct(r.working)}</span>
-            <div
-              role="img"
-              aria-label={`${r.name}: ${segments.map((s) => `${s.label.toLowerCase()} ${pct(r[s.key])}`).join(', ')}`}
-              className={styles.bar}
-            >
-              {segments
-                // Zero-width segments would still add a gap and stop a full bar short of the track.
-                .filter((s) => r[s.key] > 0)
-                .map((s) => (
-                  <span
-                    key={s.key}
-                    title={`${s.label} ${pct(r[s.key])}`}
-                    className={styles[s.className]}
-                    // eslint-disable-next-line no-restricted-syntax -- the width is the measured share
-                    style={{ width: `${r[s.key]}%` }}
-                  />
-                ))}
-            </div>
-          </li>
+          <Row key={r.id} row={r} segments={segments} bottleneckId={bottleneckId} />
         ))}
       </ul>
     </div>
@@ -92,6 +146,7 @@ export function UtilizationBars({
   stats,
   stations,
   techs,
+  products = [],
   bottleneckId,
 }: {
   stats: RunStats;
@@ -105,7 +160,7 @@ export function UtilizationBars({
     <div className={styles.root}>
       <Group
         label="Station utilization"
-        rows={stationUtilization(stats, stations)}
+        rows={groupSteps(stationUtilization(stats, stations), products) satisfies StationUnit[]}
         segments={STATION_SEGMENTS}
         bottleneckId={bottleneckId}
       />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { RunSession } from './runSession';
 import { bottleneckSummary } from './stationStatus';
+import { groupSteps, type GroupingProduct } from './stepGroups';
 import { stationUtilization } from './utilization';
 import { BottleneckIcon, KpiTile } from './KpiTile';
 
@@ -8,11 +9,14 @@ import { BottleneckIcon, KpiTile } from './KpiTile';
 export function BottleneckTile({
   session,
   stations,
+  products,
 }: {
   session: RunSession;
   stations: readonly { id: string; name: string }[];
+  products: readonly GroupingProduct[];
 }) {
-  const read = () => bottleneckSummary(stationUtilization(session.stats(), stations));
+  const read = () =>
+    bottleneckSummary(groupSteps(stationUtilization(session.stats(), stations), products));
   const [b, setB] = useState(read);
   useEffect(() => {
     setB(read());
@@ -22,7 +26,7 @@ export function BottleneckTile({
       clearInterval(id);
       unsub();
     };
-  }, [session, stations]);
+  }, [session, stations, products]);
   return (
     <KpiTile
       label="Bottleneck"

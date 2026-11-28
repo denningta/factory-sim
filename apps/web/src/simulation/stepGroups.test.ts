@@ -18,11 +18,7 @@ const rows = [
 ];
 const products = [
   {
-    routing: [
-      { stationId: 'saw' },
-      { stationId: 'a1', alternates: ['a2'] },
-      { stationId: 'pack' },
-    ],
+    routing: [{ stationId: 'saw' }, { stationId: 'a1', alternates: ['a2'] }, { stationId: 'pack' }],
   },
 ];
 
@@ -38,7 +34,7 @@ describe('PS-3 AC1: a step with alternates is one group', () => {
 
   it('prefers the routing step’s own name', () => {
     const named = [{ routing: [{ stationId: 'a1', name: 'Cure', alternates: ['a2'] }] }];
-    expect(groupSteps(rows, named)[0]!.name).toBe('Cure ×2');
+    expect(groupSteps(rows, named).find((u) => u.members)?.name).toBe('Cure ×2');
   });
 
   it('leaves steps without alternates as plain stations', () => {
@@ -58,7 +54,11 @@ describe('PS-3 AC1: a step with alternates is one group', () => {
 
 describe('PS-3 AC2: bottleneck detection ranks groups', () => {
   it('flags a busy group over a single station busier than any one member', () => {
-    const busy = [row('saw', 'Saw', 70), row('a1', 'Autoclave 1', 95), row('a2', 'Autoclave 2', 55)];
+    const busy = [
+      row('saw', 'Saw', 70),
+      row('a1', 'Autoclave 1', 95),
+      row('a2', 'Autoclave 2', 55),
+    ];
     const units = groupSteps(busy, [{ routing: [{ stationId: 'a1', alternates: ['a2'] }] }]);
     // Members average 75% so the 70% saw is not the constraint, though member a1 alone is 95%.
     expect(findBottleneck(units)).toBe('a1');
