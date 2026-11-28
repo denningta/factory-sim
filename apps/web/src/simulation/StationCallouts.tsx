@@ -9,6 +9,7 @@ import {
   pickCalloutStations,
   pixelsPerMeter,
   placeCards,
+  type CardSpot,
 } from './callouts';
 import type { RunSession } from './runSession';
 import { lightSegments } from './stationStatus';
@@ -30,8 +31,24 @@ interface Card {
   canvas: HTMLCanvasElement;
   texture: THREE.CanvasTexture;
   sprite: THREE.Sprite;
-  leader: THREE.Line;
   key: string;
+}
+
+/** The world point at pixel (sx, sy) on the NDC depth `z`, written into `out`. */
+function unprojectPx(
+  sx: number,
+  sy: number,
+  z: number,
+  camera: THREE.Camera,
+  size: { width: number; height: number },
+  out: THREE.Vector3,
+) {
+  return out.set((sx / size.width) * 2 - 1, 1 - (sy / size.height) * 2, z).unproject(camera);
+}
+
+function shows(cards: readonly Card[], id: string) {
+  for (const c of cards) if (c.station?.id === id) return true;
+  return false;
 }
 
 function draw(card: Card, text: ReturnType<typeof calloutLines>, color: string, accent: boolean) {
@@ -72,9 +89,11 @@ function draw(card: Card, text: ReturnType<typeof calloutLines>, color: string, 
 
 /**
  * Callout cards for the stations nearest the camera (a pool of MAX_CALLOUTS, plus one for the
- * bottleneck), so a big floor costs a fixed number of draw calls: a canvas sprite sized in screen pixels (so the text is never
- * below MIN_TEXT_PX at any zoom) with a leader line to the machine. All of it is driven from
- * one frame callback: position, size and overlap every frame, text only a few times a second.
+ * bottleneck), so a big floor costs a fixed number of draw calls: a canvas sprite per card, sized
+ * in screen pixels (so the text is never below MIN_TEXT_PX at any zoom), and one LineSegments
+ * holding every leader line to its machine. All of it is driven from one frame callback:
+ * position, size and overlap every frame, text only a few times a second. The callback allocates
+ * nothing: every vector, list and rect it needs is made once with the pool.
  */
 export function StationCallouts({
   session,
@@ -104,62 +123,91 @@ export function StationCallouts({
         sprite.renderOrder = 10;
         sprite.frustumCulled = false;
         sprite.visible = false;
-        const leader = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
-          new THREE.LineBasicMaterial({ color: getTheme().color.panelBorder, depthTest: false }),
-        );
-        leader.renderOrder = 9;
-        leader.frustumCulled = false;
-        leader.visible = false;
-        return { station: null, canvas, texture, sprite, leader, key: '' };
+        return { station: null, canvas, texture, sprite, key: '' };
       }),
     [stations],
+  );
+  // One draw call for every leader: two vertices per card, only the live ones drawn.
+  const leaders = useMemo(() => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(new Float32Array(cards.length * 6), 3),
+    );
+    geometry.setDrawRange(0, 0);
+    const material = new THREE.LineBasicMaterial({
+      color: getTheme().color.panelBorder,
+      depthTest: false,
+    });
+    const lines = new THREE.LineSegments(geometry, material);
+    lines.renderOrder = 9;
+    lines.frustumCulled = false;
+    return lines;
+  }, [cards.length]);
+  useEffect(
+    () => () => {
+      leaders.geometry.dispose();
+      (leaders.material as THREE.Material).dispose();
+    },
+    [leaders],
   );
   useEffect(
     () => () =>
       cards.forEach((c) => {
         c.texture.dispose();
         c.sprite.material.dispose();
-        c.leader.geometry.dispose();
-        (c.leader.material as THREE.Material).dispose();
       }),
     [cards],
   );
   const scratch = useMemo(
-    () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), lastText: -Infinity }),
-    [],
+    () => ({
+      a: new THREE.Vector3(),
+      b: new THREE.Vector3(),
+      lastText: -Infinity,
+      points: stations.map((e) => ({ id: e.id, x: e.position.x, y: e.height, z: e.position.y })),
+      byId: new Map(stations.map((e) => [e.id, e] as const)),
+      picked: [] as string[],
+      live: [] as (Card & { station: Equipment })[],
+      // One anchor per card: its station's screen point (px, y down), NDC point and depth.
+      anchors: cards.map(() => ({ x: 0, y: 0, depth: 0, ndc: new THREE.Vector3() })),
+      anchorsLive: [] as { x: number; y: number; depth: number; ndc: THREE.Vector3 }[],
+      spots: [] as CardSpot[],
+      ortho: { kind: 'ortho' as const, zoom: 1 },
+      persp: { kind: 'persp' as const, fovDeg: 45 },
+    }),
+    [stations, cards],
   );
 
   useFrame(({ camera, size }) => {
     // Hand the pool to the nearest stations; a card keeps its station while it stays picked.
     const picked = pickCalloutStations(
-      stations.map((e) => ({ id: e.id, x: e.position.x, y: e.height, z: e.position.y })),
+      scratch.points,
       camera.position,
       bottleneckId,
       MAX_CALLOUTS,
+      scratch.picked,
     );
-    const wanted = new Set(picked);
-    const kept = new Set<string>();
-    for (const c of cards)
-      if (c.station && wanted.has(c.station.id)) kept.add(c.station.id);
-      else c.station = null;
-    const fresh = picked.filter((id) => !kept.has(id));
+    for (const c of cards) if (c.station && !picked.includes(c.station.id)) c.station = null;
+    let next = 0;
+    const live = scratch.live;
+    live.length = 0;
     for (const c of cards) {
       if (!c.station) {
-        const id = fresh.shift();
-        c.station = id ? (stations.find((e) => e.id === id) ?? null) : null;
+        // The next picked station no card shows yet.
+        while (next < picked.length && shows(cards, picked[next]!)) next++;
+        c.station = next < picked.length ? (scratch.byId.get(picked[next++]!) ?? null) : null;
         c.key = '';
       }
       c.sprite.visible = c.station !== null;
-      c.leader.visible = c.station !== null;
+      if (c.station) live.push(c as Card & { station: Equipment });
     }
-    const live = cards.filter((c): c is Card & { station: Equipment } => c.station !== null);
     const now = performance.now();
     if (now - scratch.lastText >= TEXT_INTERVAL_MS) {
       scratch.lastText = now;
       const rows = stationUtilization(session.stats(), [...stations]);
       const queues = session.queueLengths();
       const states = session.stationStates();
+      (leaders.material as THREE.LineBasicMaterial).color.set(getTheme().color.panelBorder);
       for (const card of live) {
         const id = card.station.id;
         const state = states.get(id);
@@ -174,60 +222,68 @@ export function StationCallouts({
         if (key === card.key) continue;
         card.key = key;
         const t = getTheme();
-        (card.leader.material as THREE.LineBasicMaterial).color.set(t.color.panelBorder);
         const lit = lightSegments(state, t).find((s) => s.lit);
         draw(card, text, lit?.color ?? t.color.muted, id === bottleneckId);
       }
     }
 
-    const cam: Parameters<typeof pixelsPerMeter>[0] =
-      camera instanceof THREE.OrthographicCamera
-        ? { kind: 'ortho', zoom: camera.zoom }
-        : { kind: 'persp', fovDeg: (camera as THREE.PerspectiveCamera).fov };
-    // Screen-space anchors (px, y down), then lift overlapping cards apart.
-    const anchors = live.map((c) => {
+    let cam: Parameters<typeof pixelsPerMeter>[0];
+    if (camera instanceof THREE.OrthographicCamera) {
+      scratch.ortho.zoom = camera.zoom;
+      cam = scratch.ortho;
+    } else {
+      scratch.persp.fovDeg = (camera as THREE.PerspectiveCamera).fov;
+      cam = scratch.persp;
+    }
+    // Screen-space anchors, then lift overlapping cards apart.
+    scratch.anchorsLive.length = 0;
+    live.forEach((c, i) => {
+      const a = scratch.anchors[i]!;
       const p = scratch.a.set(c.station.position.x, c.station.height, c.station.position.y);
-      const depth = Math.abs(p.clone().applyMatrix4(camera.matrixWorldInverse).z);
-      const ndc = p.clone().project(camera);
-      return {
-        ndc,
-        depth,
-        sx: ((ndc.x + 1) / 2) * size.width,
-        sy: ((1 - ndc.y) / 2) * size.height,
-      };
+      a.depth = Math.abs(scratch.b.copy(p).applyMatrix4(camera.matrixWorldInverse).z);
+      a.ndc.copy(p).project(camera);
+      a.x = ((a.ndc.x + 1) / 2) * size.width;
+      a.y = ((1 - a.ndc.y) / 2) * size.height;
+      scratch.anchorsLive.push(a);
     });
     const spots = placeCards(
-      anchors.map((a) => ({ x: a.sx, y: a.sy })),
+      scratch.anchorsLive,
       { w: CARD_W, h: CARD_H },
       { w: size.width, h: size.height },
       LEADER_PX,
+      undefined,
+      scratch.spots,
     );
+    const pos = leaders.geometry.getAttribute('position') as THREE.BufferAttribute;
     live.forEach((c, i) => {
-      const a = anchors[i]!;
+      const a = scratch.anchors[i]!;
       const spot = spots[i]!;
       const ppm = pixelsPerMeter(cam, size.height, a.depth);
-      const toWorld = (sx: number, sy: number, out: THREE.Vector3) =>
-        out.set((sx / size.width) * 2 - 1, 1 - (sy / size.height) * 2, a.ndc.z).unproject(camera);
-      toWorld(spot.x + CARD_W / 2, spot.y + CARD_H / 2, c.sprite.position);
+      unprojectPx(
+        spot.x + CARD_W / 2,
+        spot.y + CARD_H / 2,
+        a.ndc.z,
+        camera,
+        size,
+        c.sprite.position,
+      );
       c.sprite.scale.set(CARD_W / ppm, CARD_H / ppm, 1);
       // The leader ends at the card's edge point nearest the station.
-      const ex = Math.min(Math.max(a.sx, spot.x), spot.x + CARD_W);
-      const ey = Math.min(Math.max(a.sy, spot.y), spot.y + CARD_H);
-      toWorld(ex, ey, scratch.b);
-      const pos = c.leader.geometry.getAttribute('position') as THREE.BufferAttribute;
-      pos.setXYZ(0, c.station.position.x, c.station.height, c.station.position.y);
-      pos.setXYZ(1, scratch.b.x, scratch.b.y, scratch.b.z);
-      pos.needsUpdate = true;
+      const ex = Math.min(Math.max(a.x, spot.x), spot.x + CARD_W);
+      const ey = Math.min(Math.max(a.y, spot.y), spot.y + CARD_H);
+      unprojectPx(ex, ey, a.ndc.z, camera, size, scratch.b);
+      pos.setXYZ(2 * i, c.station.position.x, c.station.height, c.station.position.y);
+      pos.setXYZ(2 * i + 1, scratch.b.x, scratch.b.y, scratch.b.z);
     });
+    pos.needsUpdate = true;
+    leaders.geometry.setDrawRange(0, live.length * 2);
   });
 
   return (
     <>
+      <primitive object={leaders} />
       {cards.map((c, i) => (
-        <group key={i}>
-          <primitive object={c.leader} />
-          <primitive object={c.sprite} />
-        </group>
+        <primitive key={i} object={c.sprite} />
       ))}
     </>
   );

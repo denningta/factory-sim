@@ -6,7 +6,7 @@ import type { EquipmentType } from '@factory-sim/schema';
 import { unitGeometryArgs } from '../layout/equipmentGroups';
 import { writePartMatrix } from './models/instances';
 import { useTheme, useThemeStore } from '../ui/themeStore';
-import { roleColor, roleMaterial } from './models/materials';
+import { roleColorInto, roleMaterial } from './models/materials';
 import { buildModel, type ModelSource } from './models/registry';
 import type { ModelPart } from './models/types';
 import styles from './library.module.css';
@@ -28,7 +28,7 @@ function PreviewPart({ part, color }: { part: ModelPart; color: string }) {
     const m = ref.current;
     if (!m) return;
     writePartMatrix(m, 0, part, { x: 0, y: 0, rotation: 0 });
-    m.setColorAt(0, new THREE.Color(roleColor(part.role, color)));
+    m.setColorAt(0, roleColorInto(part.role, color, new THREE.Color()));
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();

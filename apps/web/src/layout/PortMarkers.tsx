@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { PortRef } from '@factory-sim/schema';
 import { useTheme } from '../ui/themeStore';
-import { portColors, portVisual, type PortKind } from './portMarkers';
+import { dimPortFill, portColors, portVisual, type PortKind } from './portMarkers';
 
 /** Metres across a marker at scale 1. */
 const SIZE = 0.6;
@@ -99,7 +99,6 @@ export function PortMarkers({
 
   useLayoutEffect(() => {
     if (!isInstanced(pills.current)) return; // unit tests render DOM stand-ins
-    const floor = new THREE.Color(theme.scene.floor);
     const fill = new THREE.Color();
     const ink = new THREE.Color();
     const at = new THREE.Vector3();
@@ -107,8 +106,7 @@ export function PortMarkers({
     spots.forEach((s, i) => {
       const v = visuals[i]!;
       const c = portColors({ kind: s.kind, active: s.active, valid: s.valid }, theme);
-      // Instance colour has no alpha, so dimming blends toward the floor instead.
-      fill.set(c.fill).lerp(floor, 1 - v.opacity);
+      dimPortFill(c.fill, v.opacity, theme, fill);
       at.set(...s.position);
       place(pills.current!, i, at, pillWidth(s.kind) * v.scale, SIZE * 0.7 * v.scale);
       pills.current!.setColorAt(i, fill);

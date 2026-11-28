@@ -40,11 +40,6 @@ export function unitGeometryArgs(part: ModelPart): UnitGeometry {
   };
 }
 
-/** Instanced meshes the equipment layer creates: one per part of each LOD of each group. */
-export function drawCalls(groups: readonly EquipmentGroup[]): number {
-  return groups.reduce((n, g) => n + g.lods.reduce((m, l) => m + l.length, 0), 0);
-}
-
 /** LOD level for a camera distance: past `distances[k]`, level k + 1. */
 export function lodForDistance(distances: readonly number[], d: number): number {
   let lod = 0;

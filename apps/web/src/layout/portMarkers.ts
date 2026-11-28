@@ -1,6 +1,8 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { Theme } from '../ui/tokens';
 import type { Connection, Equipment, PortRef } from '@factory-sim/schema';
+
+const DIM_TARGET = new THREE.Color();
 
 export type PortKind = 'input' | 'output';
 
@@ -84,11 +86,16 @@ export function portColors(
     : { fill: theme.scene.grid, ink: theme.scene.label };
 }
 
+/**
+ * A pill's fill dimmed to `opacity`. Instance colour has no alpha, so it blends toward the
+ * theme's pale equipment tone: the pills sit on equipment tops, and blending toward the floor
+ * left dark patches on pale bodies.
+ */
 export function dimPortFill(
-  _fill: string,
-  _opacity: number,
-  _theme: Theme,
-  _out: THREE.Color,
+  fill: string,
+  opacity: number,
+  theme: Theme,
+  out: THREE.Color,
 ): THREE.Color {
-  throw new Error('not implemented');
+  return out.set(fill).lerp(DIM_TARGET.set(theme.scene.parts.accent), 1 - opacity);
 }

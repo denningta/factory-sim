@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { partBounds } from '../equipment/models/parts';
 import { defaultModelFor } from '../equipment/models/registry';
 import {
-  drawCalls,
   groupEquipment,
   lodForDistance,
   partScale,
+  planBatches,
   splitByLod,
   unitGeometryArgs,
 } from './equipmentGroups';
@@ -67,7 +67,7 @@ describe('EQ-5: draw calls per equipment type, not per size', () => {
   };
 
   it('one InstancedMesh set per type: N instances in N sizes give a constant draw-call count', () => {
-    const counts = [1, 5, 20].map((n) => drawCalls(groupEquipment(place(n))));
+    const counts = [1, 5, 20].map((n) => planBatches(groupEquipment(place(n))).length);
     expect(new Set(counts).size).toBe(1);
     expect(groupEquipment(place(20))).toHaveLength(1);
   });
@@ -85,7 +85,7 @@ describe('EQ-5: draw calls per equipment type, not per size', () => {
     const groups = groupEquipment(store.getState().equipment);
     expect(groups).toHaveLength(2);
     const meshes = (g: (typeof groups)[number]) => g.lods.reduce((n, l) => n + l.length, 0);
-    expect(drawCalls(groups)).toBe(meshes(groups[0]!) + meshes(groups[1]!));
+    expect(planBatches(groups).length).toBeLessThanOrEqual(meshes(groups[0]!) + meshes(groups[1]!));
   });
 
   it('size is encoded in the instance transform, and each part keeps its own absolute size', () => {
@@ -115,7 +115,7 @@ describe('EQ-5: draw calls per equipment type, not per size', () => {
       }));
       const groups = groupEquipment(eq);
       expect(groups).toHaveLength(1);
-      return drawCalls(groups);
+      return planBatches(groups).length;
     });
     expect(new Set(counts).size).toBe(1);
   });
