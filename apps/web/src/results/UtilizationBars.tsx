@@ -8,6 +8,7 @@ import {
   type TechKey,
   type UtilRow,
 } from '../simulation/utilization';
+import type { GroupingProduct } from '../simulation/stepGroups';
 import styles from './UtilizationBars.module.css';
 
 type Named = { id: string; name: string };
@@ -96,6 +97,8 @@ export function UtilizationBars({
   stats: RunStats;
   stations: Named[];
   techs: Named[];
+  /** Routings, to group a step's parallel stations (ADR-0018). */
+  products?: readonly GroupingProduct[];
   bottleneckId?: string | null;
 }) {
   return (
