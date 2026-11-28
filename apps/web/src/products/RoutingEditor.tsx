@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Product } from '@factory-sim/schema';
 import { useEditorStore as defaultStore } from '../layout/editorStore';
 import { Button } from '../ui';
@@ -32,6 +32,15 @@ export function RoutingEditor({
   const dragging = useRef<string | null>(null);
   // The step whose "+ Parallel station" menu is open.
   const [picking, setPicking] = useState<string | null>(null);
+  // Closes the picker on a press outside it; focus leaving it is handled by its onBlur.
+  useEffect(() => {
+    if (picking === null) return;
+    const close = (e: PointerEvent) => {
+      if (!(e.target as Element).closest?.('[data-parallel-picker]')) setPicking(null);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [picking]);
   const steps = product.routing;
 
   return (
@@ -113,7 +122,15 @@ export function RoutingEditor({
                   </button>
                 </span>
               ))}
-              <span className={styles.pickerAnchor}>
+              <span
+                className={styles.pickerAnchor}
+                data-parallel-picker=""
+                onBlur={(e) => {
+                  if (picking === step.id && !e.currentTarget.contains(e.relatedTarget)) {
+                    setPicking(null);
+                  }
+                }}
+              >
                 <button
                   type="button"
                   aria-haspopup="menu"
