@@ -1,0 +1,16 @@
+{
+  "shots": [
+    {
+      "name": "results-trends",
+      "screen": "simulate",
+      "actions": [
+        { "click": "text=Run to end" },
+        { "wait": 2500 },
+        { "click": "role=tab[name=/Results/i]" },
+        { "waitFor": "text=Complete" },
+        { "eval": "document.querySelector('[aria-label=Trends]').scrollIntoView()" },
+        { "wait": 600 }
+      ]
+    }
+  ]
+}

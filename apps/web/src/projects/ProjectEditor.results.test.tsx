@@ -10,6 +10,7 @@ import { useSessionStore } from '../simulation/sessionStore';
 import { ProjectEditor } from './ProjectEditor';
 import modelJson from '../../../../docs/reference-model/model.json';
 
+vi.mock('../results/TrendCharts', () => ({ TrendCharts: () => null }));
 vi.mock('../layout/FloorScene', () => ({
   FloorScene: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));
