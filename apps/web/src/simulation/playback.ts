@@ -64,12 +64,12 @@ export function createPlayback(
       animate = on;
       run.setEventsEnabled(on);
       tracks.clear();
-      stationStates.seed({});
-      // Events weren't recorded while off, so ask the engine which parts are in the line.
+      // Events aren't recorded while off, so ask the engine, in both directions, for the states
+      // (and, when turning on, which parts are in the line).
+      stationStates.seed(run.stationStates());
       if (on) {
         tracks.seed(run.wip(), run.batches());
         techs.seed(run.techs());
-        stationStates.seed(run.stationStates());
       }
     },
     advance(wallSeconds) {
@@ -81,6 +81,8 @@ export function createPlayback(
       const start = nowMs();
       do run.runUntil(run.now + OFF_CHUNK);
       while (!run.done && nowMs() - start < sliceMs);
+      // No events are recorded while off, so read the engine's current states for the cards.
+      stationStates.seed(run.stationStates());
     },
     step() {
       run.step();
