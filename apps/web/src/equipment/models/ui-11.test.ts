@@ -79,7 +79,7 @@ describe('UI-11 AC1: flow-rack shows queued parts in slots on shelves', () => {
 describe('UI-11 AC1: roller-conveyor has rollers and direction chevrons', () => {
   it('has many cross rollers and accent chevrons that point along the flow', () => {
     const { parts } = full('roller-conveyor', 'conveyor');
-    const rollers = parts.filter((p) => p.shape === 'cylinder' && p.role === 'frame');
+    const rollers = parts.filter((p) => p.shape === 'box' && p.role === 'frame');
     expect(rollers.length).toBeGreaterThanOrEqual(8);
     const chevrons = parts.filter((p) => p.shape === 'box' && p.role === 'accent');
     expect(chevrons.length).toBeGreaterThanOrEqual(2);

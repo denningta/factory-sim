@@ -2,8 +2,13 @@ import type { Equipment, EquipmentBehavior } from '@factory-sim/schema';
 import { ascAutoclave } from './asc-autoclave';
 import { bench } from './bench';
 import { bufferRack } from './buffer-rack';
+import { cncEnclosure } from './cnc-enclosure';
 import { conveyorBelt } from './conveyor-belt';
+import { flowRack } from './flow-rack';
 import { machine } from './machine';
+import { palletSource } from './pallet-source';
+import { rollerConveyor } from './roller-conveyor';
+import { shippingSink } from './shipping-sink';
 import { sinkContainer } from './sink-container';
 import { sourceHopper } from './source-hopper';
 import type { ModelDefinition } from './types';
@@ -19,15 +24,20 @@ export const MODELS: readonly ModelDefinition[] = [
   sourceHopper,
   sinkContainer,
   ascAutoclave,
+  cncEnclosure,
+  flowRack,
+  rollerConveyor,
+  palletSource,
+  shippingSink,
 ];
 
 /** What each behavior looks like when its `model` is absent or unusable (ADR-0015). */
 const DEFAULTS: Record<EquipmentBehavior, ModelDefinition> = {
   workstation: bench,
-  buffer: bufferRack,
-  conveyor: conveyorBelt,
-  source: sourceHopper,
-  sink: sinkContainer,
+  buffer: flowRack,
+  conveyor: rollerConveyor,
+  source: palletSource,
+  sink: shippingSink,
 };
 
 /** A workstation run automatically (a tech only loads and unloads) looks like a machine. */
