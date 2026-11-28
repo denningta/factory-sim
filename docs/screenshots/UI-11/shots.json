@@ -1,0 +1,111 @@
+{
+  "shots": [
+    {
+      "name": "library-preview-cnc-enclosure",
+      "screen": "layout",
+      "actions": [
+        {
+          "click": "text=New type\u2026"
+        },
+        {
+          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='CNC enclosure')); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'cnc-enclosure'); s.dispatchEvent(new Event('change',{bubbles:true})); })()"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "eval": "document.querySelector('[aria-label=\"3D model preview\"]')?.scrollIntoView({block:'center'})"
+        }
+      ],
+      "settle": 1500
+    },
+    {
+      "name": "library-preview-flow-rack",
+      "screen": "layout",
+      "actions": [
+        {
+          "click": "text=New type\u2026"
+        },
+        {
+          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='buffer')); if(s){const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'buffer'); s.dispatchEvent(new Event('change',{bubbles:true}));} })()"
+        },
+        {
+          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='Flow rack')); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'flow-rack'); s.dispatchEvent(new Event('change',{bubbles:true})); })()"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "eval": "document.querySelector('[aria-label=\"3D model preview\"]')?.scrollIntoView({block:'center'})"
+        }
+      ],
+      "settle": 1500
+    },
+    {
+      "name": "library-preview-roller-conveyor",
+      "screen": "layout",
+      "actions": [
+        {
+          "click": "text=New type\u2026"
+        },
+        {
+          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='conveyor')); if(s){const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'conveyor'); s.dispatchEvent(new Event('change',{bubbles:true}));} })()"
+        },
+        {
+          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='Roller conveyor')); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'roller-conveyor'); s.dispatchEvent(new Event('change',{bubbles:true})); })()"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "eval": "document.querySelector('[aria-label=\"3D model preview\"]')?.scrollIntoView({block:'center'})"
+        }
+      ],
+      "settle": 1500
+    },
+    {
+      "name": "library-preview-pallet-source",
+      "screen": "layout",
+      "actions": [
+        {
+          "click": "text=New type\u2026"
+        },
+        {
+          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='source')); if(s){const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'source'); s.dispatchEvent(new Event('change',{bubbles:true}));} })()"
+        },
+        {
+          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='Pallet of stock')); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'pallet-source'); s.dispatchEvent(new Event('change',{bubbles:true})); })()"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "eval": "document.querySelector('[aria-label=\"3D model preview\"]')?.scrollIntoView({block:'center'})"
+        }
+      ],
+      "settle": 1500
+    },
+    {
+      "name": "library-preview-shipping-sink",
+      "screen": "layout",
+      "actions": [
+        {
+          "click": "text=New type\u2026"
+        },
+        {
+          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='sink')); if(s){const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'sink'); s.dispatchEvent(new Event('change',{bubbles:true}));} })()"
+        },
+        {
+          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='Shipping pallet')); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'shipping-sink'); s.dispatchEvent(new Event('change',{bubbles:true})); })()"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "eval": "document.querySelector('[aria-label=\"3D model preview\"]')?.scrollIntoView({block:'center'})"
+        }
+      ],
+      "settle": 1500
+    }
+  ]
+}
