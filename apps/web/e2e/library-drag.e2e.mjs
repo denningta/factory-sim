@@ -34,6 +34,12 @@ const TYPES = [
   'Autoclave (ASC)',
 ];
 
+// Known camera pose (reviewer note on #201): the default fit for the reference model at 1280×800
+// is deterministic, so each drop pixel must land at a pinned floor point (m). A constant offset on
+// every drop would pass the self-calibrated check below but not this one.
+const POSE_TOLERANCE_M = 1.5; // grid snap (1 m) rounds each axis by up to 0.5
+const EXPECTED = {};
+
 const port = await new Promise((ok) => {
   const s = createServer().listen(0, () => {
     const { port: p } = s.address();
@@ -153,6 +159,14 @@ try {
       landed.push({ name, x, y, at: item2.position });
       console.log(`✓ drag ${name} placed one item at (${item2.position.x}, ${item2.position.y}) m`);
     }
+  }
+  for (const q of landed) {
+    const want = EXPECTED[q.name];
+    const err = want ? Math.hypot(want.x - q.at.x, want.y - q.at.y) : Infinity;
+    console.log(
+      `${err <= POSE_TOLERANCE_M ? '✓' : '✗'} ${q.name} at known pose: ${err.toFixed(2)} m off`,
+    );
+    if (!(err <= POSE_TOLERANCE_M)) failures += 1;
   }
   // "Near the drop point": fit pixel → floor (affine, from the first three drops) and require every
   // item within 3 m of its prediction. A drop at the wrong place (e.g. the origin) misses by far more.
