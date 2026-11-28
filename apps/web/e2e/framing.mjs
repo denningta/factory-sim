@@ -17,6 +17,9 @@ export async function pinCanvas(page, canvas) {
     await waitUntilStable(page, canvas);
     box = await canvas.boundingBox();
   }
+  // The camera only fits on mount and on request, so refit it to the pinned canvas.
+  await page.getByRole('button', { name: 'Zoom to fit' }).click();
+  await waitUntilStable(page, canvas);
   return box;
 }
 
