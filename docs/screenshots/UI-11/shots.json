@@ -1,0 +1,118 @@
+{
+  "shots": [
+    {
+      "name": "library-preview-cnc-enclosure",
+      "screen": "layout",
+      "actions": [
+        {
+          "click": "text=New type\u2026"
+        },
+        {
+          "eval": "(() => { const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='CNC enclosure')); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(s,'cnc-enclosure'); s.dispatchEvent(new Event('change',{bubbles:true})); })()"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "eval": "document.querySelector('[aria-label=\"3D model preview\"]')?.scrollIntoView({block:'center'})"
+        }
+      ],
+      "settle": 1500
+    },
+    {
+      "name": "library-preview-flow-rack",
+      "screen": "layout",
+      "actions": [
+        {
+          "click": "li[aria-label=\"Buffer / rack\"] button"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "eval": "document.querySelector('[aria-label^=\"3D preview of\"]')?.scrollIntoView({block:'center'})"
+        }
+      ],
+      "settle": 1500
+    },
+    {
+      "name": "library-preview-roller-conveyor",
+      "screen": "layout",
+      "actions": [
+        {
+          "click": "li[aria-label=\"Conveyor\"] button"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "eval": "document.querySelector('[aria-label^=\"3D preview of\"]')?.scrollIntoView({block:'center'})"
+        }
+      ],
+      "settle": 1500
+    },
+    {
+      "name": "library-preview-pallet-source",
+      "screen": "layout",
+      "actions": [
+        {
+          "click": "li[aria-label=\"Source (material release)\"] button"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "eval": "document.querySelector('[aria-label^=\"3D preview of\"]')?.scrollIntoView({block:'center'})"
+        }
+      ],
+      "settle": 1500
+    },
+    {
+      "name": "library-preview-shipping-sink",
+      "screen": "layout",
+      "actions": [
+        {
+          "click": "li[aria-label=\"Sink (shipping)\"] button"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "eval": "document.querySelector('[aria-label^=\"3D preview of\"]')?.scrollIntoView({block:'center'})"
+        }
+      ],
+      "settle": 1500
+    },
+    {
+      "name": "simulate-mid-run",
+      "screen": "simulate",
+      "settle": 800,
+      "actions": [
+        {
+          "waitFor": "canvas"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "eval": "(() => { const c = document.querySelector('canvas'); for (let i=0;i<8;i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: 640, clientY: 400, bubbles: true, cancelable: true })); })()"
+        },
+        {
+          "fill": ["input[type=range]", "400"]
+        },
+        {
+          "click": "role=button[name=\"Play\"]"
+        },
+        {
+          "wait": 14000
+        },
+        {
+          "click": "role=button[name=\"Pause\"]"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    }
+  ]
+}
