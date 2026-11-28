@@ -23,22 +23,31 @@ export const ROLE_SPECS: Record<MaterialRole, RoleSpec> = {
 
 /** How far the body moves from the equipment's colour toward the theme's pale (SF-8). */
 const BODY_PALE = 0.65;
-const mixed = new THREE.Color();
+const pale = new THREE.Color();
 
 /**
- * A part's base color: `body` is the equipment's colour toned toward the theme's pale accent
- * (pale, low-contrast equipment with the colour as a tint, per the control-room reference); the
- * other roles follow the active theme or keep their own.
+ * Writes a part's base color into `out` without allocating (the layers call it for every
+ * instance): `body` is the equipment's colour toned toward the theme's pale accent (pale,
+ * low-contrast equipment with the colour as a tint, per the control-room reference); the other
+ * roles follow the active theme or keep their own.
  */
-export function roleColor(role: MaterialRole, bodyColor: string): string {
-  // Theme-owned roles follow the active theme; the rest keep their fixed colour.
+export function roleColorInto(
+  role: MaterialRole,
+  bodyColor: string,
+  out: THREE.Color,
+): THREE.Color {
   const parts = getTheme().scene.parts;
-  if (role === 'body') {
-    return '#' + mixed.set(bodyColor).lerp(new THREE.Color(parts.accent), BODY_PALE).getHexString();
-  }
-  return role === 'frame' || role === 'accent' || role === 'dark'
-    ? parts[role]
-    : ROLE_SPECS[role].color;
+  if (role === 'body') return out.set(bodyColor).lerp(pale.set(parts.accent), BODY_PALE);
+  return out.set(
+    role === 'frame' || role === 'accent' || role === 'dark' ? parts[role] : ROLE_SPECS[role].color,
+  );
+}
+
+const named = new THREE.Color();
+
+/** `roleColorInto` as a hex string, for code and tests that want the name. */
+export function roleColor(role: MaterialRole, bodyColor: string): string {
+  return '#' + roleColorInto(role, bodyColor, named).getHexString();
 }
 
 const cache = new Map<MaterialRole, THREE.MeshStandardMaterial>();

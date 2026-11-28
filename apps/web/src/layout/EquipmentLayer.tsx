@@ -9,7 +9,7 @@ import { instanceTint } from './instanceTint';
 import { findIssues } from './overlaps';
 import type { Equipment } from '@factory-sim/schema';
 import { useTheme, useThemeStore } from '../ui/themeStore';
-import { roleColor, roleMaterial } from '../equipment/models/materials';
+import { roleColorInto, roleMaterial } from '../equipment/models/materials';
 import { writePartMatrix } from '../equipment/models/instances';
 import { UnitGeometry } from '../equipment/EquipmentModel';
 import { groupEquipment, lodForDistance, planBatches, splitByLod } from './equipmentGroups';
@@ -115,7 +115,7 @@ export function EquipmentLayer() {
           const p = at(e);
           writePartMatrix(mesh, slot, g.itemLods[i]![lod]![part]!, { ...p, rotation: e.rotation });
           instanceTint(
-            color.set(roleColor(b.role, e.color)),
+            roleColorInto(b.role, e.color, color),
             {
               overlapping: issues.overlappingIds.has(e.id),
               tooClose: issues.tooCloseIds.has(e.id),

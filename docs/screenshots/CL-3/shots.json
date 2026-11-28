@@ -1,0 +1,31 @@
+{
+  "project": "docs/reference-model/model.json",
+  "projectName": "Reference line",
+  "shots": [
+    {
+      "name": "simulate-past-warmup",
+      "screen": "simulate",
+      "settle": 1500,
+      "actions": [
+        {
+          "waitFor": "canvas"
+        },
+        {
+          "fill": ["input[type=range]", "500"]
+        },
+        {
+          "click": "role=button[name=\"Play\"]"
+        },
+        {
+          "wait": 20000
+        },
+        {
+          "click": "role=button[name=\"Pause\"]"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    }
+  ]
+}

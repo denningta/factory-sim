@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createEditorStore } from './editorStore';
 import { themes } from '../ui/tokens';
+import * as THREE from 'three';
 import {
+  dimPortFill,
   portColors,
   portKey,
   portVisual,
@@ -93,5 +95,22 @@ describe('SF-4 AC3: valid inputs are drawn in the accent', () => {
     const other = portColors({ kind: 'input', active: false, valid: false }, th);
     expect(valid).toEqual({ fill: th.color.accent, ink: th.color.accentInk });
     expect(valid.fill).not.toBe(other.fill);
+  });
+});
+
+describe('CL-3: dimmed ports blend toward the equipment body, not the floor', () => {
+  it('a half-dimmed pill sits between its fill and the pale body tone', () => {
+    for (const theme of [themes.dark, themes.light]) {
+      const out = new THREE.Color();
+      const fill = new THREE.Color(theme.color.accent);
+      const body = new THREE.Color(theme.scene.parts.accent);
+      const floor = new THREE.Color(theme.scene.floor);
+      const dim = dimPortFill(theme.color.accent, 0.5, theme, out);
+      expect(dim.r).toBeCloseTo((fill.r + body.r) / 2, 5);
+      expect(dim.g).toBeCloseTo((fill.g + body.g) / 2, 5);
+      expect(dim.b).toBeCloseTo((fill.b + body.b) / 2, 5);
+      if (body.getHex() !== floor.getHex()) expect(dim.getHex()).not.toBe(floor.getHex());
+      expect(dimPortFill(theme.color.accent, 1, theme, out).getHex()).toBe(fill.getHex());
+    }
   });
 });
