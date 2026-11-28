@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { RunStats } from '@factory-sim/sim-engine';
 import { UtilizationBars } from './UtilizationBars';
 
@@ -52,5 +52,31 @@ describe('UI-6 AC5: utilization bars', () => {
   it('shows each bar’s percentages in its label', () => {
     render(<UtilizationBars stats={stats} stations={stations} techs={techs} />);
     expect(screen.getByRole('img', { name: /Weld: .*working 90\.0%/ })).toBeTruthy();
+  });
+});
+
+describe('PS-3 AC1: grouped utilization rows', () => {
+  const routed = [{ routing: [{ stationId: 's1', alternates: ['s3'] }, { stationId: 's2' }] }];
+
+  it('shows "Saw ×2" with the average, and each station only once expanded', () => {
+    render(<UtilizationBars stats={stats} stations={stations} techs={techs} products={routed} />);
+    expect(screen.getByRole('img', { name: /^Saw ×2: .*working 50\.0%/ })).toBeTruthy();
+    expect(screen.queryByRole('img', { name: /^Cut:/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Saw ×2/ }));
+    expect(screen.getByRole('img', { name: /^Saw: .*working 40\.0%/ })).toBeTruthy();
+    expect(screen.getByRole('img', { name: /^Cut: .*working 60\.0%/ })).toBeTruthy();
+  });
+
+  it('flags the group row, not a member, as the bottleneck', () => {
+    render(
+      <UtilizationBars
+        stats={stats}
+        stations={stations}
+        techs={techs}
+        products={routed}
+        bottleneckId="s1"
+      />,
+    );
+    expect(screen.getByText('▲ Bottleneck').closest('li')?.textContent).toContain('Saw ×2');
   });
 });

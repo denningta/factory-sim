@@ -24,3 +24,4 @@ issue: 208
 ## Notes
 
 - _Lead (2026-11-27):_ web-only grouping of per-station results (ADR-0018 §5).
+- _Builder (2026-11-28):_ `simulation/stepGroups.ts` merges stations sharing a routing step (union across products) into one unit named by the step's `name`, else the primary's name minus its trailing number, plus " ×N". Utilization is the plain average. The halo and "Open in Layout" go to the group's busiest member; Simulate callouts are unchanged. A group's siblings are excluded from its own upstream/downstream sentence.

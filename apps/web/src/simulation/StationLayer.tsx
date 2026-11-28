@@ -6,14 +6,10 @@ import { buildModel } from '../equipment/models/registry';
 import { CureRig } from './CureRig';
 import { StationCallouts } from './StationCallouts';
 import type { RunSession } from './runSession';
-import {
-  LIGHT_ORDER,
-  SEGMENT_OF,
-  findBottleneck,
-  lightSegments,
-  noStateColor,
-} from './stationStatus';
+import { LIGHT_ORDER, SEGMENT_OF, lightSegments, noStateColor } from './stationStatus';
 import type { LightSegment } from './stationStatus';
+import { bottleneckStationId, groupSteps } from './stepGroups';
+import { useEditorStore } from '../layout/editorStore';
 import { stationUtilization } from './utilization';
 import { getTheme, useTheme } from '../ui/themeStore';
 
@@ -77,9 +73,16 @@ export function StationLayer({
 }
 
 function useBottleneck(session: RunSession, stations: readonly Equipment[]) {
+  const products = useEditorStore((s) => s.products);
   const [id, setId] = useState<string | null>(null);
   useEffect(() => {
-    const read = () => setId(findBottleneck(stationUtilization(session.stats(), [...stations])));
+    // A step's parallel stations are ranked as a group; the halo goes on its busiest member.
+    const read = () =>
+      setId(
+        bottleneckStationId(
+          groupSteps(stationUtilization(session.stats(), [...stations]), products),
+        ),
+      );
     read();
     const timer = setInterval(() => session.playing && read(), FLAG_INTERVAL_MS);
     const unsub = session.subscribe(read);
@@ -87,7 +90,7 @@ function useBottleneck(session: RunSession, stations: readonly Equipment[]) {
       clearInterval(timer);
       unsub();
     };
-  }, [session, stations]);
+  }, [session, stations, products]);
   return id;
 }
 

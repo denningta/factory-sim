@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { RunSession } from './runSession';
-import { bottleneckSummary } from './stationStatus';
+import { bottleneckSummary, findBottleneck } from './stationStatus';
+import { groupSteps, type GroupingProduct } from './stepGroups';
 import { stationUtilization } from './utilization';
 import { BottleneckIcon, KpiTile } from './KpiTile';
 
@@ -8,11 +9,18 @@ import { BottleneckIcon, KpiTile } from './KpiTile';
 export function BottleneckTile({
   session,
   stations,
+  products,
 }: {
   session: RunSession;
   stations: readonly { id: string; name: string }[];
+  products: readonly GroupingProduct[];
 }) {
-  const read = () => bottleneckSummary(stationUtilization(session.stats(), stations));
+  const read = () => {
+    const units = groupSteps(stationUtilization(session.stats(), stations), products);
+    const summary = bottleneckSummary(units);
+    const grouped = !!units.find((u) => u.id === findBottleneck(units))?.members;
+    return summary && { ...summary, grouped };
+  };
   const [b, setB] = useState(read);
   useEffect(() => {
     setB(read());
@@ -22,13 +30,13 @@ export function BottleneckTile({
       clearInterval(id);
       unsub();
     };
-  }, [session, stations]);
+  }, [session, stations, products]);
   return (
     <KpiTile
       label="Bottleneck"
       icon={<BottleneckIcon />}
       value={b ? b.name : '–'}
-      sub={b ? `${b.working.toFixed(0)}% working` : undefined}
+      sub={b ? `${b.working.toFixed(0)}%${b.grouped ? ' average' : ''} working` : undefined}
     />
   );
 }
