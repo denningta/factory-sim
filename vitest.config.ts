@@ -5,7 +5,8 @@ export default defineConfig({
     projects: ['apps/*', 'packages/*'],
     coverage: {
       provider: 'v8',
-      include: ['apps/*/src/**', 'packages/*/src/**'],
+      // Code only: a README under src/ has no JS to parse and logs a rollup error.
+      include: ['apps/*/src/**/*.{ts,tsx}', 'packages/*/src/**/*.ts'],
       exclude: ['**/*.test.{ts,tsx}', '**/index.ts'],
       reporter: ['text-summary', 'lcov'],
       // ADR-0012: engine coverage >= 90%.

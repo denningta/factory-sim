@@ -407,6 +407,7 @@ export function createEditorStore() {
           ? get().selectedConnectionId
           : null,
         pendingFrom: null,
+        parallelOffer: null, // the connection it was about may no longer exist
         canUndo: past.length > 0,
         canRedo: future.length > 0,
       });
