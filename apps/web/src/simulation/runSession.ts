@@ -10,6 +10,7 @@ import {
 } from '@factory-sim/sim-engine';
 import { buildLineGeometry, type CureState, type PartPose } from './partTracks';
 import type { TechPose } from './techTracks';
+import type { StatsSample } from './statsHistory';
 import { createPlayback, type Playback } from './playback';
 
 /**
@@ -38,6 +39,8 @@ export interface RunSession {
   readonly animate: boolean;
   readonly speed: number;
   stats(): RunStats;
+  /** Stats samples taken at a fixed sim interval, bounded; recorded with animation on or off. */
+  history(): readonly StatsSample[];
   /** Latest state of each workstation (empty while animation is off: no events are recorded). */
   stationStates(): ReadonlyMap<string, StationState>;
   /** Parts waiting at each station's input as of the last `poses` call (empty while animation is off). */
@@ -59,7 +62,18 @@ export type RunSessionResult =
 const MIN_SPEED = 1;
 const MAX_SPEED = 1000;
 
-export function createRunSession(project: Project, options: RunOptions): RunSessionResult {
+export interface SamplingOptions {
+  /** Sim seconds between samples. Default: run length / 200. */
+  interval?: number;
+  /** Default 500. */
+  maxPoints?: number;
+}
+
+export function createRunSession(
+  project: Project,
+  options: RunOptions,
+  _sampling: SamplingOptions = {},
+): RunSessionResult {
   const compiled = compileLine(project);
   if (!compiled.ok) return { ok: false, issues: compiled.issues };
   const model: LineModel = compiled.model;
@@ -146,6 +160,9 @@ export function createRunSession(project: Project, options: RunOptions): RunSess
       return speed;
     },
     stats: () => pb.run.stats(),
+    history: () => {
+      throw new Error('not implemented');
+    },
     stationStates: () => pb.stationStates.current(),
     techPoses: (t) => (animate ? pb.techs.at(t) : []),
     queueLengths: () => (animate ? pb.tracks.queueLengths() : new Map()),
