@@ -16,9 +16,6 @@
         },
         {
           "wait": 500
-        },
-        {
-          "click": "role=button[name=/Weld \u00d72/]"
         }
       ],
       "settle": 500

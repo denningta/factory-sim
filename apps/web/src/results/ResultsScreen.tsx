@@ -87,6 +87,8 @@ export function ResultsScreen({
   const units = groupSteps(stationRows, products);
   const bottleneckId = findBottleneck(units);
   const bottleneck = units.find((r) => r.id === bottleneckId);
+  // The average can hide one hot station, so name it.
+  const busiest = bottleneck?.members?.reduce((a, m) => (m.working > a.working ? m : a));
   const memberIds = bottleneck?.members?.map((m) => m.id) ?? [bottleneckId ?? ''];
   const contexts = bottleneckId
     ? memberIds.map((id) =>
@@ -201,6 +203,11 @@ export function ResultsScreen({
                 {bottleneck.name}, {bottleneck.working.toFixed(0)}%
                 {bottleneck.members ? ' average' : ''} working
               </strong>
+              {busiest && (
+                <p className={styles.sentence}>
+                  Busiest: {busiest.name}, {busiest.working.toFixed(0)}% working.
+                </p>
+              )}
               <p className={styles.sentence}>{sentence}</p>
               <Button onClick={() => onOpenInLayout(bottleneckStationId(units) ?? bottleneck.id)}>
                 Open in Layout →

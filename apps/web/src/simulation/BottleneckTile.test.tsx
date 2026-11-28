@@ -37,7 +37,7 @@ describe('PS-3 AC2: the tile ranks groups', () => {
     tile(stats(0.5, 0.82), [{ routing: [{ stationId: 's1', alternates: ['s2'] }] }]);
     const t = screen.getByRole('group', { name: 'Bottleneck' }).textContent;
     expect(t).toContain('Weld ×2');
-    expect(t).toContain('66% working');
+    expect(t).toContain('66% average working');
   });
 });
 

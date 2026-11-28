@@ -15,8 +15,12 @@ export function BottleneckTile({
   stations: readonly { id: string; name: string }[];
   products: readonly GroupingProduct[];
 }) {
-  const read = () =>
-    bottleneckSummary(groupSteps(stationUtilization(session.stats(), stations), products));
+  const read = () => {
+    const units = groupSteps(stationUtilization(session.stats(), stations), products);
+    const summary = bottleneckSummary(units);
+    const grouped = !!summary && !!units.find((u) => u.name === summary.name)?.members;
+    return summary && { ...summary, grouped };
+  };
   const [b, setB] = useState(read);
   useEffect(() => {
     setB(read());
@@ -32,7 +36,7 @@ export function BottleneckTile({
       label="Bottleneck"
       icon={<BottleneckIcon />}
       value={b ? b.name : '–'}
-      sub={b ? `${b.working.toFixed(0)}% working` : undefined}
+      sub={b ? `${b.working.toFixed(0)}%${b.grouped ? ' average' : ''} working` : undefined}
     />
   );
 }

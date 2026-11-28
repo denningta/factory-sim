@@ -76,7 +76,8 @@ function Row<K extends string>({
   segments: Segment<K>[];
   bottleneckId?: string | null;
 }) {
-  const [open, setOpen] = useState(false);
+  // The constraint is the reason to look here, so its group opens showing the hot station.
+  const [open, setOpen] = useState(!!row.members && row.id === bottleneckId);
   const flag = row.id === bottleneckId && <span className={styles.flag}> ▲ Bottleneck</span>;
   return (
     <li className={styles.row}>
@@ -95,7 +96,10 @@ function Row<K extends string>({
         )}
         {flag}
       </span>
-      <span className={styles.share}>{pct(row.working)}</span>
+      <span className={styles.share}>
+        {row.members && <span className={styles.avg}>avg </span>}
+        {pct(row.working)}
+      </span>
       <Bar name={row.name} row={row} segments={segments} />
       {row.members && open && (
         <ul aria-label={`${row.name} stations`} className={styles.members}>

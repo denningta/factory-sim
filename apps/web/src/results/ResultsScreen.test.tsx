@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { projectSchema } from '@factory-sim/schema';
 import { useEditorStore } from '../layout/editorStore';
 import { useSessionStore } from '../simulation/sessionStore';
 import { loadTestLine } from '../simulation/testModel';
 import { ResultsScreen } from './ResultsScreen';
+import parallelJson from '../../../../docs/screenshots/PS-3/project.json';
 
 afterEach(cleanup);
 
@@ -133,5 +135,29 @@ describe('UI-6 AC6: the model changed after the run', () => {
     expect(screen.getByRole('table', { name: 'By product' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: /run again/i }));
     expect(h.onRunAgain).toHaveBeenCalledOnce();
+  });
+});
+
+describe('PS-3: parallel stations on Results', () => {
+  it('lists the step as one group, ranks it, and shows each station on expand', async () => {
+    useEditorStore.getState().loadDocument(projectSchema.parse(parallelJson));
+    useSessionStore.setState({ count: 0, current: null });
+    useSessionStore.getState().startRunWith({ warmUp: 0, runLength: 3600 * 8 }, 1);
+    const r = useSessionStore.getState().current!.result;
+    if (!r.ok) throw new Error('should run');
+    act(() => {
+      r.session.runToEnd();
+      for (let i = 0; i < 1000 && !r.session.done; i++) r.session.frame(1000);
+    });
+    const h = handlers();
+    render(<ResultsScreen {...h} />);
+    const box = within(screen.getByRole('region', { name: 'Bottleneck' }));
+    expect(box.getByText(/Weld ×2, \d+% average working/)).toBeTruthy();
+    expect(box.getByText(/Busiest: S3 Weld 2, \d+% working/)).toBeTruthy();
+    // The constraint's group opens on its stations.
+    const list = within(screen.getByRole('list', { name: 'Weld ×2 stations' }));
+    expect(list.getAllByRole('img')).toHaveLength(2);
+    await userEvent.click(box.getByRole('button', { name: /Open in Layout/ }));
+    expect(['s3', 's3b']).toContain(h.onOpenInLayout.mock.calls[0]![0]);
   });
 });
