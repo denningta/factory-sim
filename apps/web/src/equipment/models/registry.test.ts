@@ -88,12 +88,9 @@ describe('UI-7 AC8: the five current shapes are the behavior defaults', () => {
     const expected: Record<string, string> = {
       // SF-1: the workstation default is now the bench (top, legs, feet, upright, shelves, bins).
       workstation: 'bbbbbccccbbbbbbbbbbbbbb',
-      buffer: 'bbbbbbbbbb',
-      conveyor: 'bbbbbbb',
-      source: 'bcf',
-      sink: 'bbbbbb',
     };
-    for (const t of BASE_EQUIPMENT_TYPES) {
+    // UI-11: the other four defaults are new models, covered in ui-11.test.ts.
+    for (const t of BASE_EQUIPMENT_TYPES.filter((x) => x.behavior === 'workstation')) {
       const parts = defaultModelFor(t.behavior).build(sizeOf(t), t.params).lods[0]!;
       const sig = parts
         .map((p) => (p.shape === 'box' ? 'b' : p.radiusTop === p.radiusBottom ? 'c' : 'f'))
@@ -102,9 +99,10 @@ describe('UI-7 AC8: the five current shapes are the behavior defaults', () => {
     }
   });
 
-  it('the sink keeps its dark open top', () => {
+  it('the container sink keeps its dark open top', () => {
     const t = BASE_EQUIPMENT_TYPES.find((x) => x.behavior === 'sink')!;
-    const parts = defaultModelFor('sink').build(sizeOf(t), t.params).lods[0]!;
+    const parts = MODELS.find((m) => m.id === 'sink-container')!.build(sizeOf(t), t.params)
+      .lods[0]!;
     const mouth = parts.find((p) => p.role === 'dark')!;
     expect(mouth.position[1]).toBeGreaterThan(t.height * 0.9);
   });
