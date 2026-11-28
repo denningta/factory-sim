@@ -1,0 +1,47 @@
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-3);
+}
+.panel {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-lg);
+}
+.caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+.unit {
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+}
+.plot {
+  min-width: 0;
+  height: 170px;
+}
+/* uPlot's cursor lines and hover dot in the theme's text colour. */
+.plot :global(.u-cursor-x),
+.plot :global(.u-cursor-y) {
+  border-color: var(--color-muted) !important;
+}
+.readout {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: var(--font-size-xs);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}

@@ -8,6 +8,14 @@ import { loadTestLine } from '../simulation/testModel';
 import { ResultsScreen } from './ResultsScreen';
 import parallelJson from '../../../../docs/screenshots/PS-3/project.json';
 
+vi.mock('uplot', () => ({
+  default: class {
+    setData() {}
+    setSize() {}
+    destroy() {}
+  },
+}));
+
 afterEach(cleanup);
 
 let stationId = '';
@@ -159,5 +167,18 @@ describe('PS-3: parallel stations on Results', () => {
     expect(list.getAllByRole('img')).toHaveLength(2);
     await userEvent.click(box.getByRole('button', { name: /Open in Layout/ }));
     expect(['s3', 's3b']).toContain(h.onOpenInLayout.mock.calls[0]![0]);
+  });
+});
+
+describe('UI-10 AC2: trend charts on the Results screen', () => {
+  it('shows WIP, throughput and station working charts after the summary', () => {
+    finishRun();
+    render(<ResultsScreen {...handlers()} />);
+    const trends = screen.getByRole('region', { name: 'Trends' });
+    expect(
+      within(trends)
+        .getAllByRole('figure')
+        .map((f) => f.getAttribute('aria-label')),
+    ).toEqual(['WIP over time', 'Throughput over time', 'Station working over time']);
   });
 });

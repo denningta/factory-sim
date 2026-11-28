@@ -7,6 +7,7 @@ import { api, ApiRequestError } from '../api/client';
 import { useEditorStore } from '../layout/editorStore';
 import { ProjectEditor } from './ProjectEditor';
 
+vi.mock('../results/TrendCharts', () => ({ TrendCharts: () => null }));
 vi.mock('../layout/FloorScene', () => ({
   FloorScene: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));

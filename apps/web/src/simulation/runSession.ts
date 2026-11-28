@@ -3,6 +3,7 @@ import {
   compileLine,
   createRun,
   type LineModel,
+  type Run,
   type ModelIssue,
   type RunOptions,
   type RunStats,
@@ -10,7 +11,7 @@ import {
 } from '@factory-sim/sim-engine';
 import { buildLineGeometry, type CureState, type PartPose } from './partTracks';
 import type { TechPose } from './techTracks';
-import type { StatsSample } from './statsHistory';
+import { createStatsHistory, type StatsHistory, type StatsSample } from './statsHistory';
 import { createPlayback, type Playback } from './playback';
 
 /**
@@ -69,10 +70,63 @@ export interface SamplingOptions {
   maxPoints?: number;
 }
 
+/** Parts per product in the line, plus the figures the trend charts need, at the run's current time. */
+function takeSample(run: Run): StatsSample {
+  const stats = run.stats();
+  const wip: Record<string, number> = {};
+  for (const p of run.wip()) wip[p.productId] = (wip[p.productId] ?? 0) + 1;
+  const working: Record<string, number> = {};
+  for (const [id, fractions] of Object.entries(stats.stations)) working[id] = fractions.working;
+  return { t: run.now, wip, completed: stats.total.completed, working };
+}
+
+/**
+ * A run that records a sample every `interval` sim seconds. Sampling is done by stopping the
+ * run at each boundary, so the spacing is the same whatever the frame size or animation mode.
+ */
+function sampledRun(run: Run, history: StatsHistory, interval: number): Run {
+  let k = 1;
+  let finished = false;
+  history.push(takeSample(run));
+  const finish = () => {
+    if (!run.done || finished) return;
+    finished = true;
+    history.pushFinal(takeSample(run));
+  };
+  const skipPassed = () => {
+    while (k * interval <= run.now) k++;
+  };
+  return new Proxy(run, {
+    get(target, prop) {
+      if (prop === 'runUntil')
+        return (time: number) => {
+          skipPassed();
+          const to = Math.min(time, target.endTime);
+          while (k * interval <= to && !target.done) {
+            target.runUntil(k * interval);
+            history.push(takeSample(target));
+            k++;
+          }
+          target.runUntil(to);
+          finish();
+        };
+      if (prop === 'step')
+        return () => {
+          const more = target.step();
+          skipPassed();
+          finish();
+          return more;
+        };
+      const v = Reflect.get(target, prop, target);
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  });
+}
+
 export function createRunSession(
   project: Project,
   options: RunOptions,
-  _sampling: SamplingOptions = {},
+  sampling: SamplingOptions = {},
 ): RunSessionResult {
   const compiled = compileLine(project);
   if (!compiled.ok) return { ok: false, issues: compiled.issues };
@@ -91,8 +145,17 @@ export function createRunSession(
   let playing = false;
   let speed = 1;
   let animate = true;
+  const interval =
+    sampling.interval && sampling.interval > 0
+      ? sampling.interval
+      : options.runLength > 0
+        ? options.runLength / 200
+        : 1;
+  let history = createStatsHistory(sampling.maxPoints ?? 500);
   const start = (): Playback => {
-    const pb = createPlayback(createRun(model, options), geometry, colors, { techs: techInfo });
+    history = createStatsHistory(sampling.maxPoints ?? 500);
+    const run = sampledRun(createRun(model, options), history, interval);
+    const pb = createPlayback(run, geometry, colors, { techs: techInfo });
     pb.speed = speed;
     pb.animate = animate;
     return pb;
@@ -160,9 +223,7 @@ export function createRunSession(
       return speed;
     },
     stats: () => pb.run.stats(),
-    history: () => {
-      throw new Error('not implemented');
-    },
+    history: () => history.samples(),
     stationStates: () => pb.stationStates.current(),
     techPoses: (t) => (animate ? pb.techs.at(t) : []),
     queueLengths: () => (animate ? pb.tracks.queueLengths() : new Map()),

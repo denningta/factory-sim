@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { RunStats } from '@factory-sim/sim-engine';
 import { useEditorStore } from '../layout/editorStore';
 import { computeKpis, formatLeadTime, littlesLaw } from '../simulation/kpis';
@@ -9,6 +9,7 @@ import { bottleneckStationId, groupSteps } from '../simulation/stepGroups';
 import { stationUtilization } from '../simulation/utilization';
 import { Badge, Button, EmptyState, Section, StatTile } from '../ui';
 import { bottleneckContext } from './bottleneckContext';
+import { TrendCharts } from './TrendCharts';
 import { UtilizationBars } from './UtilizationBars';
 import styles from './ResultsScreen.module.css';
 
@@ -66,6 +67,11 @@ export function ResultsScreen({
   const demand = useEditorStore((s) => s.demand);
   const release = useEditorStore((s) => s.release);
   const shiftLength = useEditorStore((s) => s.shiftLength);
+  // Stable between stats refreshes, or the charts would be rebuilt every time.
+  const stations = useMemo(
+    () => equipment.filter((e) => e.behavior === 'workstation'),
+    [equipment],
+  );
 
   if (!current || !session || !stats)
     return (
@@ -77,7 +83,6 @@ export function ResultsScreen({
       </div>
     );
 
-  const stations = equipment.filter((e) => e.behavior === 'workstation');
   const nameOf = (id: string) => stations.find((s) => s.id === id)?.name ?? id;
   const kpis = computeKpis(stats, products, shiftLength);
   const little = littlesLaw(kpis.total);
@@ -228,6 +233,15 @@ export function ResultsScreen({
           bottleneckId={bottleneckId}
         />
       </Section>
+
+      <TrendCharts
+        session={session}
+        warmUp={current.settings.warmUp}
+        runLength={current.settings.runLength}
+        products={products}
+        stations={stations}
+        bottleneckId={bottleneckId ?? null}
+      />
     </div>
   );
 }
